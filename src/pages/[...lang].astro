@@ -10,13 +10,19 @@ const english = Astro.params.lang === 'en';
 const t = (zh: string, en: string) => (english ? en : zh);
 const base = import.meta.env.BASE_URL;
 const url = (path: string) => new URL(base + path, Astro.site).href;
-const title = t('Bitbit · 自托管网盘与目录同步', 'Bitbit · Self-hosted storage and file sync');
+const brand = t('私屿', 'Bitbit');
+const productName = t('私屿网盘', 'Bitbit');
+const title = `${productName} · ${t('自托管文件存储与目录同步', 'Self-hosted file storage and folder sync')}`;
 const description = t(
-  '在自己的 NAS 或服务器上搭建网盘。从浏览器编辑和分享文件，用 Linux 客户端同步目录。',
-  'Run Bitbit on your NAS or server. Edit and share files from a browser and sync folders with the native Linux client.',
+  '把私屿网盘部署在自己的 NAS 或服务器上。在浏览器里编辑和分享文件，用 Linux 客户端同步目录。',
+  'Host Bitbit on your NAS or server. Edit and share files in your browser. Sync folders with the native Linux client.',
 );
 const official = delivery(import.meta.env.BITBIT_RELEASE);
-const preview = english ? 'english-dark' : 'files';
+const preview = t('images/files.webp', 'images/english-dark.webp');
+const previewAlt = t(
+  '私屿网盘的「我的文件」列表，按名称排列，显示修改时间和大小。',
+  'Bitbit’s My files view in dark mode, with folders, file sizes and modification dates.',
+);
 const examples = [
   {
     label: t('临时分享', 'Sharing'),
@@ -49,15 +55,15 @@ const examples = [
     w: 620,
     h: 720,
     alt: t(
-      '原生客户端的双向目录同步完成，一份上传、一份下载。',
-      'Chinese native client showing one upload and one download.',
+      '私屿 Linux 客户端完成双向同步，上传和下载各一个文件。',
+      'Bitbit for Linux showing a completed two-way sync in Chinese: one upload and one download.',
     ),
   },
   {
     label: t('编辑与阅读', 'Reading'),
     title: t('从一页笔记，到一张流程图。', 'From a note to a diagram.'),
     text: t(
-      '在浏览器里改 Markdown、代码和 CSV。保存时如果别人先改过，Bitbit 会提示冲突，保留你正在编辑的内容。',
+      '在浏览器里改 Markdown、代码和 CSV。如果别人先保存了修改，私屿会提示冲突，保留你正在编辑的内容。',
       'Edit Markdown, code and CSV in the browser. If someone saved changes first, Bitbit alerts you and keeps your draft.',
     ),
     note: t(
@@ -73,7 +79,7 @@ const examples = [
     label: t('远程挂载', 'Mounts'),
     title: t('在网盘里浏览远程文件。', 'Browse another drive in place.'),
     text: t(
-      '旗舰版可以接入允许的 Bitbit、WebDAV 和 OpenList DAV。每个成员单独配置和断开连接，只能看到自己的挂载。',
+      '旗舰版可连接获准访问的其他私屿网盘、WebDAV 和 OpenList DAV 服务。每位成员只能查看和管理自己的挂载。',
       'Ultimate connects to approved Bitbit, WebDAV and OpenList DAV sources. Each member manages their own connections and cannot see others’ mounts.',
     ),
     note: t(
@@ -81,11 +87,11 @@ const examples = [
       'Mounts are read-only. Credentials stay in memory, so reconnect after a restart. FUSE is optional on Linux.',
     ),
     shot: 'mounts',
-    w: 1436,
-    h: 560,
+    w: 1177,
+    h: 400,
     alt: t(
-      '远程挂载列表，包含连接状态和断开操作。',
-      'The remote storage view with connection status and a disconnect action.',
+      '远程挂载列表中的「书房 NAS」尚未连接，可以连接或移除。',
+      'A disconnected NAS in the remote mounts list, with options to connect or remove it.',
     ),
   },
 ];
@@ -94,6 +100,7 @@ const editions = [
     t('标准版', 'Standard'),
     t('个人非商业自托管', 'Non-commercial self-hosting'),
     t('多用户、文本编辑、文件共享与目录同步', 'Multiple users, text editing, sharing and folder sync'),
+    t('基础搜索（文件名和路径）', 'Basic search by file name and path'),
     t('本地地址、私网和本地域名', 'Local and private addresses, local domains'),
     t('支持 *.heiyu.space 子域名', '*.heiyu.space subdomains'),
   ],
@@ -110,6 +117,7 @@ const editions = [
     t('SMB 3 和 NFSv3 接入', 'SMB 3 and NFSv3 access'),
     t('每位成员独立的远程挂载', 'Private remote mounts per member'),
     t('Linux 只读 FUSE 挂载', 'Read-only FUSE mounts on Linux'),
+    t('按组织或部门共享文件（需相应授权）', 'File sharing by organization or department (if licensed)'),
   ],
 ];
 const setup =
@@ -129,10 +137,13 @@ const setup =
     <link rel="alternate" hreflang="zh-CN" href={url('')} />
     <link rel="alternate" hreflang="en" href={url('en/')} />
     <link rel="alternate" hreflang="x-default" href={url('')} />
-    <link rel="icon" href={base + 'mark.webp'} type="image/webp" />
+    <link rel="icon" href={base + 'bitbit-small.png'} type="image/png" sizes="64x64" />
+    <link rel="apple-touch-icon" href={base + 'bitbit.png'} sizes="512x512" />
+    <meta property="og:site_name" content={productName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={url(`images/${preview}.webp`)} />
+    <meta property="og:image" content={url(preview)} />
+    <meta property="og:image:alt" content={previewAlt} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={url(t('', 'en/'))} />
   </head>
@@ -148,8 +159,8 @@ const setup =
         /
       </span>
       <a class="logo" href={base + t('', 'en/')}>
-        <img src={base + 'mark.webp'} width="38" height="38" alt="" />
-        Bitbit
+        <img src={base + 'mark.webp'} width="44" height="44" alt="" />
+        {brand}
       </a>
       <nav aria-label={t('主导航', 'Main')}>
         <a href="#features">{t('功能', 'Features')}</a>
@@ -177,12 +188,7 @@ const setup =
       <section class="sky" aria-labelledby="title">
         <div class="hero wrap">
           <div class="intro">
-            <p class="eyebrow">{t('Bitbit 自托管网盘', 'Bitbit · Self-hosted storage')}</p>
-            <h1 id="title">
-              {t('网盘在家，', 'Your files.')}
-              <br />
-              <span>{t('文件随身。', 'Your server.')}</span>
-            </h1>
+            <h1 id="title">{productName}</h1>
             <p class="lead">{description}</p>
             <div class="actions">
               <a class="primary" href="#download">
@@ -206,31 +212,22 @@ const setup =
           </div>
           <div class="preview">
             <a
-              href={base + `images/${preview}.webp`}
+              href={base + preview}
               class="window"
-              aria-label={t('查看网页版工作台原图', 'View full web screenshot')}
+              aria-label={t('查看私屿网盘文件列表原图', 'View the full Bitbit file list screenshot')}
             >
-              {!english && (
-                <picture>
+              <picture>
+                {!english && (
                   <source media="(prefers-color-scheme:dark)" srcset={base + 'images/kumo-dark.webp'} />
-                  <img
-                    width="1440"
-                    height="1000"
-                    fetchpriority="high"
-                    src={base + 'images/files.webp'}
-                    alt="我的文件，按名称、修改时间和大小排列"
-                  />
-                </picture>
-              )}
-              {english && (
+                )}
                 <img
-                  width="1280"
+                  width={english ? 1280 : 1440}
                   height="1000"
                   fetchpriority="high"
-                  src={base + 'images/english-dark.webp'}
-                  alt="The My files view in Bitbit"
+                  src={base + preview}
+                  alt={previewAlt}
                 />
-              )}
+              </picture>
             </a>
             <picture class="phone">
               <source media="(prefers-color-scheme:dark)" srcset={base + 'images/phone-dark-files.webp'} />
@@ -238,7 +235,7 @@ const setup =
                 width="390"
                 height="844"
                 src={base + 'images/phone.webp'}
-                alt={t('手机上的文件列表', 'Mobile file view in Chinese')}
+                alt={t('手机浏览器中的私屿文件列表', 'Bitbit’s mobile file list in Chinese')}
               />
             </picture>
           </div>
@@ -246,7 +243,7 @@ const setup =
       </section>
       <section class="wrap section" id="features" aria-label={t('功能实拍', 'Product tour')}>
         <fieldset class="tour">
-          <legend>{t('看看 Bitbit 怎么用', 'Inside Bitbit')}</legend>
+          <legend>{t('看看私屿怎么用', 'Inside Bitbit')}</legend>
           {examples.map((entry, i) => (
             <Fragment>
               <input
@@ -315,12 +312,26 @@ const setup =
             </article>
           ))}
         </div>
-        <p class="note">
-          {t(
-            '管理员可在网盘「设置 → 版本与授权」里查看可购版本、续费或导入授权。授权绑定域名，功能以有效授权为准，不会自动开放协议端口。商用须另获授权。',
-            'Use Settings → License in Bitbit to view offers, renew or import a license. Features depend on the license and bound domain. Extra ports stay closed until configured. Commercial use requires express permission.',
-          )}
-        </p>
+        <div class="note">
+          <p>
+            {t(
+              '高级文件索引是专业版和旗舰版的独立可选功能，仅加速本地文件名与路径搜索。是否包含此功能，以实际授权为准。',
+              'Advanced file indexing is a separate option for Pro and Ultimate. If included in your license, it only speeds up local file name and path searches.',
+            )}
+          </p>
+          <p>
+            {t(
+              '仅当旗舰版获得相应授权，且管理员手动创建组织后，成员才能向组织或部门授予文件的只读或可编辑权限。',
+              'Sharing by organization or department requires an Ultimate license that includes this feature. An administrator must manually create an organization first. Members can then grant read-only or edit access to files.',
+            )}
+          </p>
+          <p>
+            {t(
+              '管理员可在网盘「设置 → 版本与授权」里查看可购版本、续费或导入授权。授权绑定域名，功能以有效授权为准，不会自动开放协议端口。商用须另获授权。',
+              'Use Settings → License in Bitbit to view offers, renew or import a license. Features depend on the license and bound domain. Extra ports stay closed until configured. Commercial use requires express permission.',
+            )}
+          </p>
+        </div>
       </section>
       <section id="download" aria-labelledby="install" class="section wrap download">
         <div>
@@ -409,7 +420,7 @@ const setup =
       <a href={t('/', '/en/')}>
         {t('更多 CA-X 软件', 'All CA-X apps')} <span aria-hidden="true">↗</span>
       </a>
-      <a href={base + 'license.txt'}>{t('Bitbit 软件许可', 'Bitbit license')}</a>
+      <a href={base + 'license.txt'}>{t('私屿网盘软件许可', 'Bitbit license')}</a>
       <a href="https://github.com/ca-x/bitbit-web">GitHub</a>
       <p>
         {t(

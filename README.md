@@ -1,12 +1,12 @@
-<p align="center"><img src="public/mark.webp" width="88" height="88" alt="Bitbit"></p>
+<p align="center"><img src="public/bitbit.png" width="96" height="96" alt="私屿网盘（Bitbit）"></p>
 
-# Bitbit · 自托管网盘
+# 私屿网盘（Bitbit）
 
-在自己的 NAS 或服务器上保存文件，从浏览器编辑和分享，用 Linux 原生客户端同步目录。
+私屿是一款自托管网盘。把文件存放在自己的 NAS 或服务器上，在浏览器里编辑和分享文件，用 Linux 原生客户端同步目录。
 
 [中文官网](https://ca-x.github.io/bitbit-web/) · [English](https://ca-x.github.io/bitbit-web/en/) · [版本与价格](https://ca-x.github.io/bitbit-web/#plans) · [部署与下载](https://ca-x.github.io/bitbit-web/#download) · [CA-X 软件目录](https://ca-x.github.io/)
 
-![Bitbit 网页版：文件列表与独立的远程挂载入口](public/images/files.webp)
+![私屿网盘网页版：「我的文件」列表、上传按钮和远程挂载入口](public/images/files.webp)
 
 ## 分发与安装
 
@@ -20,10 +20,12 @@
 
 | 限次分享 | 原生目录同步 |
 | --- | --- |
-| <img src="public/images/claim-coded.webp" width="360" alt="需要六位提取码的限次文本"> | <img src="public/images/sync.webp" width="360" alt="同步结果：上传和下载各一个文件"> |
+| <img src="public/images/claim-coded.webp" width="360" alt="需要六位提取码的限次文本"> | <img src="public/images/sync.webp" width="360" alt="私屿 Linux 客户端完成双向同步，上传和下载各一个文件"> |
 
 - 分享文件或短文本时，可用公开链接、链接加六位提取码，或指定成员。打开链接和输错码不扣次数。最后一次发放会移除文本的现行记录，不能收回截图、已保存的副本或备份。
 - 标准版可用于非商业自托管。专业版增加配额、域名绑定、WebDAV、S3 和文档、图表、视频预览；旗舰版另提供 SMB 3、NFSv3 和个人远程挂载。协议端口需单独配置，NFS 仅适用于隔离的可信网络。
+- 标准版保留基础搜索，可按文件名和路径查找文件。高级文件索引是专业版和旗舰版的独立可选功能，仅加速本地文件名与路径搜索。是否包含此功能，以实际授权为准。
+- 仅当旗舰版获得相应授权，且管理员手动创建组织后，成员才能向组织或部门授予文件的只读或可编辑权限。
 - 官网直接读取樱桃商店在售规格、价格与续费金额，不代为下单。管理员可在网盘的「设置 → 版本与授权」中查看可购选项或导入授权。暂未上架和网络暂不可用均不代表免费。
 
-[Bitbit 软件许可](public/license.txt)适用于随附这些条款的软件。原 AGPLv3 授权和第三方许可不变。本站字体 [Manrope](public/manrope-license.txt) 采用 SIL OFL 1.1。
+[私屿网盘软件许可](public/license.txt)适用于随附这些条款的软件。原 AGPLv3 授权和第三方许可不变。本站字体 [Manrope](public/manrope-license.txt) 采用 SIL OFL 1.1。

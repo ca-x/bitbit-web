@@ -11,7 +11,7 @@ async function layout(page) {
   const errors = await page.evaluate(() => {
     const issues = [];
     if (document.documentElement.scrollWidth > innerWidth) issues.push('page');
-    for (const el of document.querySelectorAll('p, h1,h2,h3, a, label, summary, .prices, nav')) {
+    for (const el of document.querySelectorAll('p, h1, h2, h3, li, a, label, summary, .prices, nav')) {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
       if (r.left < -1 || r.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1)
@@ -20,11 +20,89 @@ async function layout(page) {
     }
     return issues;
   });
-  expect(errors).toEqual([]);
+  expect(errors, `layout at ${page.viewportSize().width}px`).toEqual([]);
 }
 for (const lang of ['', 'en/']) {
   const en = !!lang;
   const path = base + lang;
+  const brand = en ? 'Bitbit' : '私屿';
+  const productName = en ? 'Bitbit' : '私屿网盘';
+  test(`${path} localized identity and link previews`, async ({ page }) => {
+    await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('lang', en ? 'en' : 'zh-CN');
+    const logo = page.getByRole('link', { name: brand, exact: true });
+    await expect(logo).toHaveAttribute('href', path);
+    await expect(logo.locator('img')).toHaveAttribute('src', base + 'mark.webp');
+    await expect(page.locator('link[rel=icon]')).toHaveAttribute('href', base + 'bitbit-small.png');
+    await expect(page.locator('link[rel=apple-touch-icon]')).toHaveAttribute('href', base + 'bitbit.png');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(productName);
+    await expect(page.locator('footer a[href$="license.txt"]')).toContainText(brand);
+    await expect(page.locator('#download')).toContainText('bitbit-client');
+
+    const title = await page.title();
+    const description = await page.locator('meta[name=description]').getAttribute('content');
+    expect(title).toMatch(en ? /^Bitbit .*Self-hosted/ : /^私屿网盘.*自托管/);
+    expect(description).toContain(productName);
+    expect(description).toContain('Linux');
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', productName);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', description);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      'https://ca-x.github.io' + base + (en ? 'images/english-dark.webp' : 'images/files.webp'),
+    );
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
+      'content',
+      await page.locator('.window img').getAttribute('alt'),
+    );
+  });
+  test(`${path} basic search and optional file indexing`, async ({ page }) => {
+    await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
+    await page.goto(path);
+    const plans = page.locator('#plans');
+    const standard = plans.getByRole('article').filter({
+      has: page.getByRole('heading', { name: en ? 'Standard' : '标准版', exact: true }),
+    });
+    await expect(standard).toContainText(
+      en ? 'Basic search by file name and path' : '基础搜索（文件名和路径）',
+    );
+    const feature = en ? 'Advanced file indexing' : '高级文件索引';
+    await expect(standard).not.toContainText(feature);
+    const indexing = plans.locator('p').filter({ hasText: feature });
+    await expect(indexing).toContainText(
+      en ? 'separate option for Pro and Ultimate' : '专业版和旗舰版的独立可选功能',
+    );
+    await expect(indexing).toContainText(en ? 'included in your license' : '以实际授权为准');
+    await expect(indexing).toContainText(
+      en ? 'only speeds up local file name and path searches' : '仅加速本地文件名与路径搜索',
+    );
+    await expect(indexing).not.toContainText(
+      /OCR|正文|全文|full[ -]?text|file content|计价|price|pricing|[¥￥$]/i,
+    );
+  });
+  test(`${path} organization and department sharing is gated on Ultimate`, async ({ page }) => {
+    await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
+    await page.goto(path);
+    const plans = page.locator('#plans');
+    const groups = en ? /organization|department/i : /组织|部门/;
+    const editions = plans.getByRole('article').filter({ hasText: groups });
+    await expect(editions.getByRole('heading')).toHaveText([en ? 'Ultimate' : '旗舰版']);
+    await expect(editions).toContainText(
+      en ? 'File sharing by organization or department (if licensed)' : '按组织或部门共享文件（需相应授权）',
+    );
+
+    const sharing = plans.locator('p').filter({ hasText: groups });
+    await expect(sharing).toContainText(en ? 'Ultimate license that includes' : '仅当旗舰版获得相应授权');
+    await expect(sharing).toContainText(
+      en ? 'administrator must manually create an organization' : '管理员手动创建组织后',
+    );
+    await expect(sharing).toContainText(
+      en
+        ? 'Members can then grant read-only or edit access to files'
+        : '成员才能向组织或部门授予文件的只读或可编辑权限',
+    );
+  });
   for (const colorScheme of ['light', 'dark']) {
     test(`${path} ${colorScheme}: screenshots, accessibility, reflow`, async ({ page }) => {
       const failures = [];
@@ -42,13 +120,28 @@ for (const lang of ['', 'en/']) {
         'href',
         'https://ca-x.github.io' + path,
       );
-      await page.evaluate(async () => {
+      const mismatches = await page.evaluate(async () => {
         await document.fonts.ready;
         for (const img of document.images) {
           img.loading = 'eager';
           await img.decode();
         }
+        return [...document.querySelectorAll('main img')]
+          .filter(
+            (img) =>
+              img.naturalWidth !== Number(img.getAttribute('width')) ||
+              img.naturalHeight !== Number(img.getAttribute('height')),
+          )
+          .map((img) => img.currentSrc);
       });
+      expect(mismatches).toEqual([]);
+      const dark = colorScheme === 'dark';
+      const shot = en ? 'english-dark' : dark ? 'kumo-dark' : 'files';
+      const preview = await page.locator('.window img').evaluate((img) => img.currentSrc);
+      expect(preview).toBe(new URL(`${base}images/${shot}.webp`, page.url()).href);
+      await expect(page.locator('.window')).toHaveJSProperty('href', preview);
+      const phone = await page.locator('.phone img').evaluate((img) => img.currentSrc);
+      expect(phone).toMatch(dark ? /\/phone-dark-files\.webp$/ : /\/phone\.webp$/);
       for (const width of [320, 390, 640, 690, 768, 820, 940, 1024, 1440]) {
         await page.setViewportSize({ width, height: 880 });
         await layout(page);
@@ -59,8 +152,10 @@ for (const lang of ['', 'en/']) {
       }
       expect(failures).toEqual([]);
       await page.addStyleTag({ content: 'html {font-size:200%!important}' });
-      await page.setViewportSize({ width: 1280, height: 1024 });
-      await layout(page);
+      for (const width of [320, 390, 690, 768, 820, 1280]) {
+        await page.setViewportSize({ width, height: 1024 });
+        await layout(page);
+      }
     });
   }
   test(`${path} failed and successful store quotes`, async ({ page }) => {
@@ -109,6 +204,7 @@ for (const lang of ['', 'en/']) {
     await expect(page.locator('details').nth(1).locator('p')).toBeVisible();
     await page.locator('.locale').click();
     await expect(page).toHaveURL(base + (en ? '' : 'en/'));
+    await expect(page.locator('.logo')).toHaveText(en ? '私屿' : 'Bitbit');
     await page.close();
   });
 }
