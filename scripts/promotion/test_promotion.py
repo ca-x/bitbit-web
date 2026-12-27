@@ -244,7 +244,7 @@ class Offline(unittest.TestCase):
         policy = {'custom_branch_policies': True, 'protected_branches': False}
         branch = {'protected': False, 'commit': {'sha': SHA}}
         rule = {'name': 'main', 'type': 'branch'}
-        endpoints = {'/branches/main': branch, '/environments/source-read': {'name': 'source-read',
+        endpoints = {'/branches/main': branch, '/environments/source-read': {'name': 'source-read', 'protection_rules': [],
                      'deployment_branch_policy': policy}, '/environments/source-read/deployment-branch-policies':
                      {'total_count': 1, 'branch_policies': [rule]}}
         self.enterContext(patch.object(promote, 'public', side_effect=endpoints.__getitem__))
@@ -264,7 +264,7 @@ class Offline(unittest.TestCase):
                  'path': '.github/workflows/release.yml', 'status': 'completed', 'conclusion': 'success',
                  'display_title': 'check main ' + SHA, 'head_sha': promote.ENV['GITHUB_SHA']}]
         jobs = [{'name': name, 'conclusion': 'success' if name in ('guard', 'build') else 'skipped'}
-                for name in ('guard', 'build', 'approval', 'recheck', 'publish')]
+                for name in ('guard', 'build', 'recheck', 'publish')]
         tags = [{'name': 'v1.0.0'}]
         paths = {'/tags': tags, '/actions/workflows/release.yml/runs': runs, '/actions/runs/7/attempts/1/jobs': jobs}
         self.enterContext(patch.object(promote, 'pages', side_effect=lambda path, *args: paths[path]))
@@ -405,43 +405,31 @@ class Offline(unittest.TestCase):
         self.assertEqual(public.call_args_list[-2].kwargs['post'], {'ref': 'refs/tags/v1.2.3', 'sha': SHA})
         self.assertEqual(commands.call_args_list[-2].args[0], ('docker', 'image', 'push', request.image))
         self.assertEqual(commands.call_args.args[0][-2:], (request.base + '.tar.gz', 'SHA256SUMS'))
+        self.assertIn('--latest', commands.call_args.args[0])
 
-    def test_approval(self):
-        promote.ENV.update(GITHUB_SHA=SHA, MODE='publish', GITHUB_ACTOR_ID='10', GITHUB_RUN_ID='7')
-        protection = {'type': 'required_reviewers', 'prevent_self_review': True, 'reviewers': [
-            {'type': 'User', 'reviewer': {'id': 11}}]}
+    def test_direct_release_requires_protected_main_and_isolated_environments(self):
+        promote.ENV.update(GITHUB_SHA=SHA, MODE='publish')
         policy = {'type': 'branch', 'name': 'main'}
-        review = {'user': {'id': 11, 'type': 'User'}, 'state': 'approved', 'environments': [{'id': 2}]}
-
-        reviews = [review]
-
-        env = {'can_admins_bypass': False}
-
-        def public(path):
-            if path.endswith('approvals'):
-                return reviews
-            if path.endswith('policies'):
-                return {'total_count': 1, 'branch_policies': [policy]}
-            if path.endswith('main'):
-                return {'protected': True, 'commit': {'sha': SHA}}
-            return {**env, 'name': path.split('/')[-1], 'id': 2, 'protection_rules': [protection],
-                    'deployment_branch_policy': {'custom_branch_policies': True, 'protected_branches': False}}
-
-        self.enterContext(patch.object(promote, 'public', side_effect=public))
-        promote.guard(approved=True)
-        with patch.dict(env, clear=True), self.assertRaises(ValueError):
-            promote.guard(approved=True)
-        for history in ([], [review, {**review, 'state': 'rejected'}]):
-            reviews[:] = history
-            with self.assertRaises(ValueError):
-                promote.guard(approved=True)
-        reviews[:] = [review]
-        for obj, key, bad in ((env, 'can_admins_bypass', True), (protection, 'prevent_self_review', False),
-                              (protection, 'reviewers', []),
-                              (policy, 'type', 'tag'), (policy, 'name', '*'), (review['user'], 'id', 10),
-                              (review['user'], 'type', 'Bot'), (review, 'state', 'rejected'), (review, 'environments', [])):
+        branch = {'protected': True, 'commit': {'sha': SHA}}
+        endpoints = {'/branches/main': branch}
+        for name in ('source-read', 'release'):
+            path = '/environments/' + name
+            endpoints[path] = {'name': name, 'can_admins_bypass': name != 'release',
+                               'protection_rules': [{'type': 'branch_policy'}],
+                               'deployment_branch_policy': {'custom_branch_policies': True, 'protected_branches': False}}
+            endpoints[path + '/deployment-branch-policies'] = {'total_count': 1, 'branch_policies': [policy]}
+        self.enterContext(patch.object(promote, 'public', side_effect=endpoints.__getitem__))
+        promote.guard()
+        env = endpoints['/environments/release']
+        for obj, key, bad in ((env, 'can_admins_bypass', True), (env, 'name', 'source-read'),
+                              (env, 'protection_rules', [{'type': 'required_reviewers'}]),
+                              (policy, 'type', 'tag'), (policy, 'name', '*'),
+                              (branch, 'protected', False), (branch['commit'], 'sha', 'moved')):
             with patch.dict(obj, {key: bad}), self.subTest(key=key), self.assertRaises(ValueError):
-                promote.guard(approved=True)
+                promote.guard()
+        del endpoints['/environments/release']
+        with self.assertRaises(KeyError):
+            promote.guard()
 
 
 class LocalOnly(unittest.TestCase):

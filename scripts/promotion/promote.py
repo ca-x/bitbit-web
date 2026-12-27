@@ -43,11 +43,10 @@ def public(path, **kwargs):
     return json.loads(http(API, REPO + path, 'Bearer ' + ENV['GH_TOKEN'], **kwargs))
 
 
-def guard(approved=False):
+def guard():
     branch = public('/branches/main')
     release = ENV['MODE'] == 'publish'
     require(branch['commit']['sha'] == ENV['GITHUB_SHA'] and (not release or branch['protected'] is True))
-    require(not approved or release)
     for name in (['source-read', 'release'] if release else ['source-read']):
         path = '/environments/' + name
         environment = public(path)
@@ -57,21 +56,9 @@ def guard(approved=False):
         policies = public(path + '/deployment-branch-policies')
         rule, = policies['branch_policies']
         require(policies['total_count'] == 1 and rule['name'] == 'main' and rule['type'] == 'branch')
-        if name != 'release':
-            continue  # scheduled reads need a branch restriction, not human approval
-        require(environment.get('can_admins_bypass') is False)
-        review_rule, = [r for r in environment['protection_rules'] if r['type'] == 'required_reviewers']
-        reviewers = review_rule['reviewers']
-        require(review_rule['prevent_self_review'] is True and reviewers
-                and all(r['type'] in ('User', 'Team') and type(r['reviewer']['id']) is int
-                        and r['reviewer']['id'] > 0 for r in reviewers))
-        if approved:
-            reviews = public('/actions/runs/' + ENV['GITHUB_RUN_ID'] + '/approvals')
-            applicable = [r for r in reviews if any(e['id'] == environment['id'] for e in r['environments'])]
-            require(applicable and all(r['state'] == 'approved' and r['user']['type'] == 'User'
-                                       and type(r['user']['id']) is int
-                                       and r['user']['id'] > 0 and r['user']['id'] != int(ENV['GITHUB_ACTOR_ID'])
-                                       for r in applicable))
+        require(not any(r['type'] == 'required_reviewers' for r in environment['protection_rules']))
+        if name == 'release':
+            require(environment.get('can_admins_bypass') is False)
 
 
 def pages(path, key=None):
@@ -90,7 +77,7 @@ def require_check(run):
     require(run and run['run_attempt'] == 1 and run['status'] == 'completed' and run['conclusion'] == 'success')
     require(type(run['id']) is int and run['id'] > 0)
     jobs = list(pages(f"/actions/runs/{run['id']}/attempts/1/jobs", 'jobs'))
-    expected = {'guard': 'success', 'build': 'success', 'approval': 'skipped',
+    expected = {'guard': 'success', 'build': 'success',
                 'recheck': 'skipped', 'publish': 'skipped'}
     require(len(jobs) == len(expected) and {job['name']: job['conclusion'] for job in jobs} == expected)
 
@@ -128,7 +115,7 @@ def dispatch():
 
 def image_absent(request, auth):
     path = IMAGE.removeprefix('ghcr.io/')
-    token = json.loads(http('ghcr.io', '/token?service=ghcr.io&scope=repository:' + path + ':pull', 'Basic ' + auth))['token']
+    token = json.loads(http('ghcr.io', '/token?service=ghcr.io&scope=repository:' + path + ':pull,push', 'Basic ' + auth))['token']
     require(token)
     types = ('application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json, '
              'application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json')
@@ -156,19 +143,40 @@ def publish(request, directory):
     run('docker', 'image', 'load', '--input', 'image.tar')
     require(run('docker', 'image', 'inspect', '--format', '{{.Id}}', request.image) == (directory / 'id').read_text())
     auth = base64.b64encode(f"{ENV['GITHUB_ACTOR']}:{ENV['GH_TOKEN']}".encode()).decode()
+    print('Checking GHCR version availability')
     image_absent(request, auth)
-    guard(approved=True)
+    guard()
     # Atomic, create-only reservation. No force, deletion, clobber or automatic retry.
+    print('Reserving the public version tag')
     public('/git/refs', status=201, post={'ref': 'refs/tags/' + tag, 'sha': ENV['GITHUB_SHA']})
     image_absent(request, auth)
     (directory / 'config.json').write_text(json.dumps({'auths': {'ghcr.io': {'auth': auth}}}))
+    print('Pushing verified image to GHCR')
     run('docker', 'image', 'push', request.image)
-    guard(approved=True)
+    guard()
     ref = public('/git/ref/tags/' + tag)['object']
     require(ref['type'] == 'commit' and ref['sha'] == ENV['GITHUB_SHA'])
-    run('gh', 'release', 'create', tag, '--repo', PUBLIC, '--verify-tag', '--latest=false',
-        '--title', 'Bitbit ' + tag, '--notes', f'Linux amd64 · {request.image} · SHA256: {request.sha256}',
-        package, 'SHA256SUMS')
+    print('Publishing the offline bundle and checksums')
+    notes = f"""私屿网盘 · Linux x86_64
+
+下载下方 `{package}` 和 `SHA256SUMS` 到同一个空目录。离线包内含服务端镜像、Compose 配置、桌面客户端、许可及运维手册。无需下载 Source code。
+
+```sh
+sha256sum --check --strict SHA256SUMS
+tar xzf {package}
+cd {request.base}
+sha256sum --check --strict SHA256SUMS
+docker load -i {request.base}.tar
+```
+
+按包内 `docs/OPERATIONS.md` 设置管理员账号并启动。客户端 `./bitbit-client` 适用于 Ubuntu 24.04 x86_64（GTK 4.14）。
+
+- 容器镜像：`{request.image}`
+- 归档 SHA-256：`{request.sha256}`
+- [部署说明与版本区别](https://ca-x.github.io/bitbit-web/) · [English](https://ca-x.github.io/bitbit-web/en/)
+"""
+    run('gh', 'release', 'create', tag, '--repo', PUBLIC, '--verify-tag', '--latest',
+        '--title', '私屿网盘 Bitbit ' + tag, '--notes', notes, package, 'SHA256SUMS')
 
 
 def main(command):
@@ -187,18 +195,17 @@ def main(command):
     require(ENV['GITHUB_EVENT_NAME'] == 'workflow_dispatch')
     tag, revision = ENV['TAG'], ENV['REVISION']
     validate(ENV['MODE'], tag, revision)
-    guard(approved=command != 'guard')
+    require(command == 'guard' or (command == 'publish' and ENV['MODE'] == 'publish'))
+    guard()
     if ENV['MODE'] == 'publish':
         require(pending(tag, revision, retry=True))
     if command == 'publish':
         request = Request(tag[1:], ENV['GITHUB_RUN_ID'], revision, ENV['PACKAGE_SHA256'])
         publish(request, Path(ENV['RUNNER_TEMP']) / 'bitbit-release')
-    else:
-        require(command in ('guard', 'approved'))
 
 
 if __name__ == '__main__':
     try:
         main(sys.argv[1])
     except Exception:
-        sys.exit('Release blocked. Check branch, environments, immutable tag, approvals and release targets privately.')
+        sys.exit('Release blocked. Check branch, environments, immutable tag and release targets privately.')

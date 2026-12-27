@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check only (default) or request a reviewed release
+        description: Check only (default) or publish the pinned release
         type: choice
         options: [check, publish]
         default: check
@@ -121,35 +121,27 @@ jobs:
         if: always()
         run: rm -rf -- "$RUNNER_TEMP/producer" "$RUNNER_TEMP/delivery.age" 2>/dev/null
 
-  approval:
-    needs: build
-    if: inputs.mode == 'publish' && needs.build.outputs.artifact != ''
-    environment: release
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: *read
-    steps:
-      - *checkout
-      - &approved
-        name: Verify independent approval history and release protection
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -B scripts/promotion/promote.py approved
-
   recheck:
-    needs: approval
-    if: inputs.mode == 'publish' && needs.approval.result == 'success'
+    needs: build
+    if: inputs.mode == 'publish'
     environment: source-read
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: *read
     steps:
       - *checkout
-      - *approved
-      - name: Require the same selected tag and main tip after review
+      - *guard
+      - name: Require a complete sealed handoff
+        env:
+          ARTIFACT: ${{ needs.build.outputs.artifact }}
+          ARCHIVE: ${{ needs.build.outputs.archive }}
+          PACKAGE: ${{ needs.build.outputs.package }}
+          SEALED: ${{ needs.build.outputs.sealed }}
+        run: test -n "$ARTIFACT" && test -n "$ARCHIVE" && test -n "$PACKAGE" && test -n "$SEALED"
+      - name: Require the same selected tag and main tip after the build
         env: *source
         run: python3 -B scripts/promotion/source.py recheck
-      - *approved
+      - *guard
 
   publish:
     needs: [build, recheck]
@@ -164,7 +156,7 @@ jobs:
       packages: write
     steps:
       - *checkout
-      - *approved
+      - *guard
       - name: Download and verify the exact sealed artifact by ID and digest
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,6 +1,6 @@
 # Bitbit public release operations
 
-`ca-x/bitbit-web` owns discovery, builds, review and publication. Run only from
+`ca-x/bitbit-web` owns discovery, builds, verification and publication. Run only from
 its current `main` on disposable GitHub-hosted Ubuntu 24.04 runners. The source
 repository needs no Actions workflow, dispatch credential or write access.
 
@@ -41,7 +41,7 @@ inputs. Inputs and run titles are public.
 
 Only a fresh `check main <commit>` on the current public workflow commit counts
 for publication. Its latest matching run must be attempt 1 with successful
-`guard` and `build` and skipped `approval`, `recheck` and `publish`. Blank or
+`guard` and `build` and skipped `recheck` and `publish`. Blank or
 tagged checks are diagnostic only. Re-check after either main changes. Complete
 the private acceptance and distribution reviews before creating the source tag.
 
@@ -55,18 +55,17 @@ There is **no artifact upload, release or image push** in check mode. The existi
 `Website` workflow separately listens for successful `Release` runs, including
 checks; it may build and deploy the public website.
 
-## Enable reviewed publication separately
+## Enable direct publication by the maintainer
 
 1. Protect public `main` against deletion and force pushes. Protect public `v*`
    against updates and deletion with no bypass or exclusions; enable immutable
    releases. Restrict source writes and never move source tags. The version in
    the source tree must agree. Review all changes to this pipeline and its trust
    settings. Keep both main branches fixed throughout publication.
-2. Pre-create **release** with the same exact `main` branch policy, required
-   reviewers, **Prevent self-review** enabled and administrator bypass disabled.
-   Choose reviewers independent of whoever requests a release. Never bypass a
-   gate. A missing environment, unreadable policy, missing or conflicting approval
-   record, or approval by the triggering actor blocks publication.
+2. Pre-create **release** with the same exact `main` branch policy and disable
+   administrator bypass. No required reviewers on either environment. Creating
+   the matching source tag after a successful check requests publication directly;
+   there is no second human confirmation. Do not use a real tag as a test.
 3. Generate a dedicated age X25519 key pair offline (`age-keygen -o identity.txt`
    in a protected directory outside any checkout). Set `RELEASE_AGE_RECIPIENT` to
    the `age1…` public recipient as a **source-read environment variable**. Set
@@ -79,7 +78,7 @@ checks; it may build and deploy the public website.
    access after first publication. Make this the only writer for version tags.
    No personal token or source repository API token is used.
 
-## Discovery, approval and recovery
+## Discovery, publication and recovery
 
 `watch.yml` scans every 15 minutes (schedules may be delayed) and can also be run
 manually. This is **not** the no-tag check: it can request real releases.
@@ -99,13 +98,10 @@ same pin, successful check and exact source `main` tip, not merely an ancestor.
 
 A publish build follows the same checks. No plaintext candidate or build cache is
 uploaded. The one-day Actions artifact contains only age ciphertext. Its size,
-run ID, release tag, commit pin and digests are not secrets. Before approving,
-compare the public workflow revision, tag and peeled source commit privately,
-review the changes, and check the successful build stages. The `release` gate
-requires a recorded approval for that environment on this run. A separate
-read-only job checks the source tag, pin and main tip again after approval. The final
-publisher also uses `release`; approve a second prompt if GitHub requests one.
-Approve within artifact retention. Do not use **Re-run jobs**.
+run ID, release tag, commit pin and digests are not secrets. A separate read-only job
+requires all handoff digests and rechecks the exact source tag, pin and main tip.
+Only the final publisher has the `release` environment and write access.
+Do not use **Re-run jobs**.
 
 The publisher checks the artifact ID, ZIP and ciphertext digests, decrypts on a
 fresh runner, then rechecks the exact package SHA-256, both checksum lists,
