@@ -67,8 +67,8 @@ const examples = [
       'Edit Markdown, code and CSV in the browser. If someone saved changes first, Bitbit alerts you and keeps your draft.',
     ),
     note: t(
-      '专业版增加 Mermaid 流程图、PDF 和 EPUB 阅读以及视频播放。',
-      'Pro adds Mermaid diagrams, PDF and EPUB readers, and video playback.',
+      '专业版如含阅读与媒体预览，可查看 Mermaid 流程图、阅读 PDF 和 EPUB、播放视频。',
+      'Pro plans with media previews support Mermaid diagrams, PDF and EPUB readers, and video playback.',
     ),
     shot: 'mermaid',
     w: 902,
@@ -79,8 +79,8 @@ const examples = [
     label: t('远程挂载', 'Mounts'),
     title: t('在网盘里浏览远程文件。', 'Browse another drive in place.'),
     text: t(
-      '旗舰版可连接获准访问的其他私屿网盘、WebDAV 和 OpenList DAV 服务。每位成员只能查看和管理自己的挂载。',
-      'Ultimate connects to approved Bitbit, WebDAV and OpenList DAV sources. Each member manages their own connections and cannot see others’ mounts.',
+      '含远程挂载的旗舰版套餐可连接获准访问的其他私屿网盘、WebDAV 和 OpenList DAV 服务。每位成员只能查看和管理自己的挂载。',
+      'Ultimate plans with remote mounts connect to approved Bitbit, WebDAV and OpenList DAV sources. Each member manages their own connections and cannot see others’ mounts.',
     ),
     note: t(
       '远端文件只读，连接凭据只放在内存。服务器重启后需要重连。Linux 客户端可选 FUSE。',
@@ -102,18 +102,18 @@ const editions = [
     t('多用户、文本编辑、文件共享与目录同步', 'Multiple users, text editing, sharing and folder sync'),
     t('基础搜索（文件名和路径）', 'Basic search by file name and path'),
     t('本地地址、私网和本地域名', 'Local and private addresses, local domains'),
-    t('支持 *.heiyu.space 子域名', '*.heiyu.space subdomains'),
+    t('支持 heiyu.space 下的子域名', 'Subdomains of heiyu.space'),
   ],
   [
     t('专业版', 'Pro'),
-    t('包含标准版功能', 'Everything in Standard'),
+    t('可在标准版基础上按套餐选用', 'Options beyond Standard vary by package'),
     t('成员配额、绑定自定义域名', 'Member quotas and a custom domain'),
     t('WebDAV 和 S3 接入', 'WebDAV and S3 access'),
     t('文档、图表和视频预览', 'Document, diagram and video previews'),
   ],
   [
     t('旗舰版', 'Ultimate'),
-    t('包含专业版功能', 'Everything in Pro'),
+    t('可含专业版功能，以套餐为准', 'Pro features vary by package'),
     t('SMB 3 和 NFSv3 接入', 'SMB 3 and NFSv3 access'),
     t('每位成员独立的远程挂载', 'Private remote mounts per member'),
     t('Linux 只读 FUSE 挂载', 'Read-only FUSE mounts on Linux'),
@@ -284,9 +284,17 @@ const setup =
       <section id="plans" class="section wrap" aria-labelledby="pricing">
         <h2 id="pricing">{t('版本与价格', 'Editions and pricing')}</h2>
         <div class="price-source">
-          <p id="store" role="status">
-            {t('价格以樱桃商店结算页为准。', 'Final prices are set at CherryStore checkout.')}
-          </p>
+          <div>
+            <p>
+              {t(
+                '新购功能以具体套餐为准。续期只延长原授权，不增加功能。',
+                'New purchases include the features of the selected package. Renewals extend your existing license without adding features.',
+              )}
+            </p>
+            <p id="store" role="status">
+              {t('价格以樱桃商店结算页为准。', 'Final prices are set at CherryStore checkout.')}
+            </p>
+          </div>
           <button id="refresh" hidden>
             {t('重新获取', 'Retry')}
           </button>
@@ -321,14 +329,14 @@ const setup =
           </p>
           <p>
             {t(
-              '仅当旗舰版获得相应授权，且管理员手动创建组织后，成员才能向组织或部门授予文件的只读或可编辑权限。',
-              'Sharing by organization or department requires an Ultimate license that includes this feature. An administrator must manually create an organization first. Members can then grant read-only or edit access to files.',
+              '仅当旗舰版获得相应授权，且管理员手动创建组织后，成员才能向组织或部门授予文件的只读或可编辑权限。未加入组织的用户看不到组织分享选项，但管理员仍可管理组织。组织和部门的授权可以重叠，移出部门不影响独立授予的权限。',
+              'Sharing by organization or department requires an Ultimate license that includes this feature. An administrator must manually create an organization first. Members can then grant read-only or edit access to files. Users who have not joined an organization do not see the organization sharing option. Administrators can still manage organizations. Organization and department permissions can overlap. Leaving a department does not revoke separate grants.',
             )}
           </p>
           <p>
             {t(
-              '管理员可在网盘「设置 → 版本与授权」里查看可购版本、续费或导入授权。授权绑定域名，功能以有效授权为准，不会自动开放协议端口。商用须另获授权。',
-              'Use Settings → License in Bitbit to view offers, renew or import a license. Features depend on the license and bound domain. Extra ports stay closed until configured. Commercial use requires express permission.',
+              '管理员可在网盘「设置 → 版本与授权」里查看可购版本、续费或导入授权。付费授权须绑定具体主机名或 IPv4 地址，不支持通配符。授权不会自动开放协议端口。商用须另获授权。',
+              'Use Settings → License in Bitbit to view offers, renew or import a license. Paid licenses require a specific hostname or IPv4 address. Wildcards are not supported. Extra ports stay closed until configured. Commercial use requires express permission.',
             )}
           </p>
         </div>

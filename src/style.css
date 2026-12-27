@@ -364,6 +364,26 @@ h3 {
   font-weight: 760;
   letter-spacing: -0.03em;
 }
+/* When there are quotes, show each package's actual selection instead of the tier overview. */
+.prices:has(.quote) + ul {
+  display: none;
+}
+.quote {
+  padding-block: 0.65rem;
+}
+.quote + .quote {
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
+}
+.quote bdi {
+  display: block;
+  color: var(--ink);
+  font-weight: 740;
+}
+.quote small + small {
+  margin-top: 0.3rem;
+  color: var(--ink);
+}
 .prices small {
   display: block;
   font-size: 0.9rem;
