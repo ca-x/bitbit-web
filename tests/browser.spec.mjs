@@ -17,7 +17,7 @@ async function layout(page) {
     const issues = [];
     if (document.documentElement.scrollWidth > innerWidth) issues.push('page');
     for (const el of document.querySelectorAll(
-      'p, h1, h2, h3, li, a, label, summary, .prices, .quote, .quote bdi, .quote small, nav',
+      'p, h1, h2, h3, dt, dd, li, a, label, summary, .prices, .quote, .quote bdi, .quote small, nav',
     )) {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
@@ -36,6 +36,9 @@ for (const lang of ['', 'en/']) {
     ? 'New purchases include the features of the selected package. Renewals extend your existing license without adding features.'
     : '新购功能以具体套餐为准。续期只延长原授权，不增加功能。';
   const checkTerms = (page) => expect(page.getByText(purchaseTerms, { exact: true })).toBeVisible();
+  const history = en ? 'File version history' : '文件历史版本';
+  const collaboration = en ? 'Real-time collaboration' : '多人实时协作';
+  const candidateOptions = [history, collaboration].join(en ? ', ' : '、');
   const brand = en ? 'Bitbit' : '私屿';
   const productName = en ? 'Bitbit' : '私屿网盘';
   test(`${path} localized identity and link previews`, async ({ page }) => {
@@ -79,6 +82,8 @@ for (const lang of ['', 'en/']) {
       en ? 'Basic search by file name and path' : '基础搜索（文件名和路径）',
     );
     const feature = en ? 'Advanced file indexing' : '高级文件索引';
+    await expect(standard).toContainText(en ? 'upload-only by default' : '匿名收件，默认仅上传');
+    await expect(plans).toContainText(en ? 'Submissions are private by default' : '收件链接不能编辑文件');
     await expect(standard).not.toContainText(feature);
     const indexing = plans.locator('p').filter({ hasText: feature });
     await expect(indexing).toContainText(
@@ -103,7 +108,7 @@ for (const lang of ['', 'en/']) {
       en ? 'File sharing by organization or department (if licensed)' : '按组织或部门共享文件（需相应授权）',
     );
 
-    const sharing = plans.locator('p').filter({ hasText: groups });
+    const sharing = plans.locator('.note p').filter({ hasText: groups });
     await expect(sharing).toContainText(en ? 'Ultimate license that includes' : '仅当旗舰版获得相应授权');
     await expect(sharing).toContainText(
       en ? 'administrator must manually create an organization' : '管理员手动创建组织后',
@@ -125,6 +130,94 @@ for (const lang of ['', 'en/']) {
     await expect(sharing).toContainText(
       en ? 'does not revoke separate grants' : '移出部门不影响独立授予的权限',
     );
+  });
+  test(`${path} Ultimate preview separates file ownership from permission to edit`, async ({ page }) => {
+    await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
+    await page.goto(path + '#plans');
+    const plans = page.locator('#plans');
+    for (const feature of [history, collaboration]) {
+      const editions = plans.getByRole('article').filter({ hasText: feature });
+      await expect(editions.getByRole('heading')).toHaveText([en ? 'Ultimate' : '旗舰版']);
+      await expect(editions).toContainText(en ? /release candidate/i : '候选版');
+    }
+    const preview = plans.locator('.candidate');
+    await expect(preview.getByRole('heading')).toHaveText(
+      en ? /Release candidate.*Ultimate-only/ : /候选版.*仅限旗舰版/,
+    );
+    await expect(preview).toContainText(
+      en ? /not a release announcement, price quote or store listing/ : /不代表已正式发布、定价或上架/,
+    );
+    await expect(preview.locator('dt')).toHaveText([history, collaboration]);
+    const versions = preview.locator('dd').first();
+    await expect(versions).toContainText(en ? 'regular files stored locally' : '本地普通文件');
+    await expect(versions).toContainText(
+      en ? 'Only the owner can download or restore earlier versions' : '只有文件所有者可以下载或恢复旧版本',
+    );
+    await expect(versions).toContainText(en ? 'not a recycle bin' : '不是回收站');
+    await expect(versions).toContainText(
+      en ? 'deleting the file also deletes its history' : '删除文件会一并删除历史版本',
+    );
+    const editing = preview.locator('dd').last();
+    await expect(preview).toContainText(
+      en ? 'Neither feature is included in Standard or Pro' : '标准版和专业版均不含这两项功能',
+    );
+    await expect(editing).toContainText(en ? 'limited to the web text editor' : '仅限 Web 文本编辑器');
+    await expect(editing).toContainText(en ? 'site’s license includes it' : '站点获授此功能后');
+    await expect(editing).toContainText(
+      en ? 'any member with edit access to the file' : '有文件编辑权限的普通成员',
+    );
+    await expect(editing).toContainText(en ? 'No admin role is needed' : '无需管理员身份');
+    await expect(editing).toContainText(
+      en ? 'Direct grants need no organization' : '直接授权给个人不需要组织',
+    );
+    await expect(editing).toContainText(
+      en
+        ? /through an organization or department.*requires the separate sharing option/
+        : /通过组织或部门授予编辑权限.*单独获得「组织与部门共享」授权/,
+    );
+    await expect(preview).toContainText(
+      en ? 'Each option must be explicitly included' : '须在授权中逐项列明',
+    );
+    await expect(preview).toContainText(
+      en ? 'Neither requires the other or an organization' : '互不依赖，也无需创建或加入组织',
+    );
+    await expect(preview).toContainText(en ? 'Existing licenses' : '旧授权不会自动');
+    await expect(preview).toContainText(en ? 'renewal' : '续期');
+    await expect(preview).not.toContainText(/[¥￥$]/);
+    await expect(preview.locator('a, button')).toHaveCount(0);
+  });
+  test(`${path} Ultimate quotes show each opt-in only for new purchases`, async ({ page }) => {
+    await page.route(endpoint, (r) =>
+      r.fulfill({
+        json: inventory(
+          quote('H', 3, [1004], 1200, 900),
+          quote('C', 3, [1005], 1200, 900),
+          quote('HC', 3, [1004, 1005], 1200, 900),
+          quote('Team', 3, [1003, 1005], 1200, 900),
+        ),
+      }),
+    );
+    await page.goto(path);
+    await checkTerms(page);
+    const quotes = page.locator('[data-tier="3"] .quote');
+    const added = en ? 'New purchases include: ' : '新购包含：';
+    const sharing = en ? 'Organization and department sharing' : '组织与部门共享';
+    const team = [sharing, collaboration].join(en ? ', ' : '、');
+    await expect(quotes.locator('small').filter({ hasText: added })).toHaveText(
+      [history, collaboration, candidateOptions, team].map((name) => added + name),
+    );
+    const missing = quotes
+      .nth(1)
+      .locator('small')
+      .filter({ hasText: en ? 'Not included:' : '新购不含：' });
+    await expect(missing).toContainText(sharing);
+    await expect(missing).toContainText(history);
+    await expect(quotes.locator('small').filter({ hasText: /AnyDoc|SMB|WebDAV/ })).toHaveCount(0);
+    const renewal = en ? 'Renewal: ¥9' : '续费 ¥9';
+    await expect(quotes.locator('small').filter({ hasText: renewal })).toHaveText(Array(4).fill(renewal));
+    await expect(page.locator('.candidate')).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await layout(page);
   });
   test(`${path} paid license binding is distinct from Standard subdomain support`, async ({ page }) => {
     await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
@@ -235,14 +328,21 @@ for (const lang of ['', 'en/']) {
       await expect(pro.last()).toContainText(en ? 'Renewal: ¥24.99' : '续费 ¥24.99');
       await expect(pro.last()).toContainText(en ? 'Custom package' : '定制套餐');
       await expect(pro.last()).toContainText('WebDAV');
-      await expect(pro.last()).not.toContainText(/S3|组织|organization/i);
+      await expect(pro.first()).toContainText(/AnyDoc.*Markdown/);
+      await expect(pro.last()).not.toContainText(/S3|组织|organization|AnyDoc/i);
+      await expect(plans.locator('[data-tier="2"]')).not.toContainText(
+        /文件历史版本|多人实时协作|version history|real-time collaboration/i,
+      );
       await expect(ultimate.locator('strong')).toHaveText(['¥37', '¥42']);
       const both = en
         ? 'Advanced file indexing, Organization and department sharing'
         : '高级文件索引、组织与部门共享';
-      await expect(ultimate.first()).toContainText((en ? 'Not included: ' : '新购不含：') + both);
+      const excluded = en ? 'Not included: ' : '新购不含：';
+      await expect(ultimate.first()).toContainText(excluded + both + (en ? ', ' : '、') + candidateOptions);
+      await expect(ultimate.first()).toContainText(/AnyDoc.*Markdown/);
       await expect(ultimate.last()).toContainText((en ? 'New purchases include: ' : '新购包含：') + both);
-      await expect(ultimate.last()).not.toContainText(/SMB|S3/);
+      await expect(ultimate.last()).toContainText(excluded + candidateOptions);
+      await expect(ultimate.last()).not.toContainText(/SMB|S3|AnyDoc/);
       await expect(plans.locator('[data-tier] + ul:visible')).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       for (const width of [320, 390, 820, 1440]) {
@@ -319,6 +419,8 @@ for (const lang of ['', 'en/']) {
     });
     await page.goto(path);
     await checkTerms(page);
+    await expect(page.locator('.candidate dt')).toHaveText([history, collaboration]);
+    await expect(page.locator('.candidate')).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.locator('.skip')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -327,6 +429,15 @@ for (const lang of ['', 'en/']) {
       await expect(page.locator('#' + id)).toBeFocused();
       await expect(page.locator('#panel-' + id)).toBeVisible();
       await expect(page.locator('.feature:visible')).toHaveCount(1);
+      if (id === 'mermaid') {
+        const reading = page.locator('#panel-mermaid');
+        await expect(reading).toContainText(
+          en ? /Pro and Ultimate.*format plugins/ : /专业版和旗舰版.*格式插件/,
+        );
+        await expect(reading).toContainText(/AnyDoc.*Markdown/);
+        await expect(reading).toContainText(en ? 'locally in your browser' : '浏览器本地');
+        await expect(reading).toContainText(en ? 'third parties' : '第三方');
+      }
       await layout(page);
       await page.keyboard.press('ArrowRight');
     }

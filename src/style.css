@@ -407,6 +407,29 @@ li::before {
   height: 6px;
   border-radius: 2px;
 }
+.candidate {
+  margin-top: 2rem;
+  padding-block: 1.75rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.candidate h3 + p {
+  margin-top: 0.4rem;
+}
+.candidate dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 1rem 3rem;
+  margin-block: 1.35rem;
+}
+.candidate dt {
+  font-weight: 760;
+}
+.candidate dd {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  text-wrap: pretty;
+}
 .note {
   font-size: 0.94rem;
   margin-top: 2rem;
@@ -615,7 +638,7 @@ footer p {
   .price-source {
     margin-bottom: 1rem;
   }
-  .note {
+  .candidate {
     margin-top: 0.35rem;
   }
   .download .actions {

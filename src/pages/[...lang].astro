@@ -67,8 +67,8 @@ const examples = [
       'Edit Markdown, code and CSV in the browser. If someone saved changes first, Bitbit alerts you and keeps your draft.',
     ),
     note: t(
-      '专业版如含阅读与媒体预览，可查看 Mermaid 流程图、阅读 PDF 和 EPUB、播放视频。',
-      'Pro plans with media previews support Mermaid diagrams, PDF and EPUB readers, and video playback.',
+      '专业版和旗舰版如含格式插件，可查看 Mermaid 图表、阅读 PDF 和 EPUB、播放视频。插件中的 AnyDoc 在浏览器本地将文档转为 Markdown，文档不会上传给第三方。',
+      'Pro and Ultimate plans with format plugins support Mermaid diagrams, PDF and EPUB readers, and video playback. AnyDoc converts documents to Markdown locally in your browser without sending them to third parties.',
     ),
     shot: 'mermaid',
     w: 902,
@@ -101,6 +101,7 @@ const editions = [
     t('个人非商业自托管', 'Non-commercial self-hosting'),
     t('多用户、文本编辑、文件共享与目录同步', 'Multiple users, text editing, sharing and folder sync'),
     t('基础搜索（文件名和路径）', 'Basic search by file name and path'),
+    t('匿名收件，默认仅上传', 'File requests, upload-only by default'),
     t('本地地址、私网和本地域名', 'Local and private addresses, local domains'),
     t('支持 heiyu.space 下的子域名', 'Subdomains of heiyu.space'),
   ],
@@ -109,7 +110,10 @@ const editions = [
     t('可在标准版基础上按套餐选用', 'Options beyond Standard vary by package'),
     t('成员配额、绑定自定义域名', 'Member quotas and a custom domain'),
     t('WebDAV 和 S3 接入', 'WebDAV and S3 access'),
-    t('文档、图表和视频预览', 'Document, diagram and video previews'),
+    t(
+      '格式插件：文档、图表和视频预览，AnyDoc 文档转 Markdown',
+      'Format plugins: document, diagram and video previews, plus AnyDoc conversion to Markdown',
+    ),
   ],
   [
     t('旗舰版', 'Ultimate'),
@@ -118,6 +122,10 @@ const editions = [
     t('每位成员独立的远程挂载', 'Private remote mounts per member'),
     t('Linux 只读 FUSE 挂载', 'Read-only FUSE mounts on Linux'),
     t('按组织或部门共享文件（需相应授权）', 'File sharing by organization or department (if licensed)'),
+    t(
+      '候选版可选：文件历史版本、多人实时协作',
+      'Release candidate options: file version history and real-time collaboration',
+    ),
   ],
 ];
 const setup =
@@ -320,7 +328,48 @@ const setup =
             </article>
           ))}
         </div>
+        <section class="candidate">
+          <h3>{t('候选版新功能（仅限旗舰版）', 'Release candidate: Ultimate-only features')}</h3>
+          <p>
+            {t(
+              '标准版和专业版均不含这两项功能。以下预览不代表已正式发布、定价或上架。',
+              'Neither feature is included in Standard or Pro. This preview is not a release announcement, price quote or store listing.',
+            )}
+          </p>
+          <dl>
+            <div>
+              <dt>{t('文件历史版本', 'File version history')}</dt>
+              <dd>
+                {t(
+                  '仅适用于本地普通文件。只有文件所有者可以下载或恢复旧版本。文件历史不是回收站，删除文件会一并删除历史版本。',
+                  'History is limited to regular files stored locally. Only the owner can download or restore earlier versions. This is not a recycle bin: deleting the file also deletes its history.',
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{t('多人实时协作', 'Real-time collaboration')}</dt>
+              <dd>
+                {t(
+                  '仅限 Web 文本编辑器。站点获授此功能后，有文件编辑权限的普通成员就能同时修改同一份文本，无需管理员身份。直接授权给个人不需要组织。通过组织或部门授予编辑权限，站点还需单独获得「组织与部门共享」授权。所有者也可以为一份文本单独发出匿名编辑链接，访客无需账号。',
+                  'Collaboration is limited to the web text editor. If the site’s license includes it, any member with edit access to the file can join. No admin role is needed. Direct grants need no organization. Access through an organization or department also requires the separate sharing option. The owner can also invite guests to edit one text file with a separate link, without an account.',
+                )}
+              </dd>
+            </div>
+          </dl>
+          <p>
+            {t(
+              '两项功能须在授权中逐项列明，互不依赖，也无需创建或加入组织。旧授权不会自动获得新功能，续期也不增加功能。',
+              'Each option must be explicitly included in your license. Neither requires the other or an organization. Existing licenses do not gain new features automatically or on renewal.',
+            )}
+          </p>
+        </section>
         <div class="note">
+          <p>
+            {t(
+              '所有版本都能用链接收文件。访客无需登录，默认看不到其他人的提交。只有开启互看，拿到链接的人才能查看和下载本次收件的文件。收件链接不能编辑文件。',
+              'Every edition lets you request files without requiring guests to sign in. Submissions are private by default. If you allow sharing, anyone with the link can view and download files from that request only. The link never grants edit access.',
+            )}
+          </p>
           <p>
             {t(
               '高级文件索引是专业版和旗舰版的独立可选功能，仅加速本地文件名与路径搜索。是否包含此功能，以实际授权为准。',
@@ -329,8 +378,8 @@ const setup =
           </p>
           <p>
             {t(
-              '仅当旗舰版获得相应授权，且管理员手动创建组织后，成员才能向组织或部门授予文件的只读或可编辑权限。未加入组织的用户看不到组织分享选项，但管理员仍可管理组织。组织和部门的授权可以重叠，移出部门不影响独立授予的权限。',
-              'Sharing by organization or department requires an Ultimate license that includes this feature. An administrator must manually create an organization first. Members can then grant read-only or edit access to files. Users who have not joined an organization do not see the organization sharing option. Administrators can still manage organizations. Organization and department permissions can overlap. Leaving a department does not revoke separate grants.',
+              '组织模式默认关闭。仅当旗舰版获得相应授权并开启组织模式，且管理员手动创建组织后，成员才能向组织或部门授予文件的只读或可编辑权限。未加入组织的用户看不到组织分享选项，但管理员仍可管理组织。组织和部门的授权可以重叠，移出部门不影响独立授予的权限。',
+              'Organization mode is off by default. Sharing by organization or department requires an Ultimate license that includes this feature. An administrator must manually create an organization first. Members can then grant read-only or edit access to files. Users who have not joined an organization do not see the organization sharing option. Administrators can still manage organizations. Organization and department permissions can overlap. Leaving a department does not revoke separate grants.',
             )}
           </p>
           <p>

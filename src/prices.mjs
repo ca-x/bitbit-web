@@ -8,15 +8,22 @@ function yuan(cents) {
 }
 
 // CherryStore bitbit slots: minimum tier, Chinese and English display names.
-// An explicit selection replaces the defaults, even if it contains only one option.
+// opt_in slots (optional: true) are never defaults. An explicit selection replaces the defaults.
 const features = [
   { id: 3003, tier: 2, zh: '高级文件索引', en: 'Advanced file indexing', optional: true },
   { id: 1003, tier: 3, zh: '组织与部门共享', en: 'Organization and department sharing', optional: true },
+  { id: 1004, tier: 3, zh: '文件历史版本', en: 'File version history', optional: true },
+  { id: 1005, tier: 3, zh: '多人实时协作', en: 'Real-time collaboration', optional: true },
   { id: 1001, tier: 2, zh: '成员配额', en: 'Member quotas' },
   { id: 1002, tier: 2, zh: '自定义域名', en: 'Custom domain' },
   { id: 2001, tier: 2, zh: 'WebDAV', en: 'WebDAV' },
   { id: 2002, tier: 2, zh: 'S3', en: 'S3' },
-  { id: 3001, tier: 2, zh: '阅读与媒体预览', en: 'Reading and media previews' },
+  {
+    id: 3001,
+    tier: 2,
+    zh: '格式插件（阅读与媒体预览、AnyDoc 文档转 Markdown）',
+    en: 'Format plugins (readers, media previews and AnyDoc conversion to Markdown)',
+  },
   { id: 2003, tier: 3, zh: 'SMB 3', en: 'SMB 3' },
   { id: 2004, tier: 3, zh: 'NFSv3', en: 'NFSv3' },
   { id: 3002, tier: 3, zh: '远程挂载', en: 'Remote mounts' },

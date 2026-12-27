@@ -28,10 +28,14 @@ test('shows each enabled Bitbit term, sorted per edition; amounts are cents', ()
   );
 });
 for (const en of [false, true]) {
+  const index = en ? 'Advanced file indexing' : '高级文件索引';
+  const sharing = en ? 'Organization and department sharing' : '组织与部门共享';
+  const history = en ? 'File version history' : '文件历史版本';
+  const collaboration = en ? 'Real-time collaboration' : '多人实时协作';
+  const list = (...names) => names.join(en ? ', ' : '、');
+  const format = en ? /Format plugins .*AnyDoc.*Markdown/ : /格式插件.*AnyDoc.*Markdown/;
+
   test(`${en ? 'en' : 'zh'}: same-term packages use the exact new-purchase selection`, () => {
-    const index = en ? 'Advanced file indexing' : '高级文件索引';
-    const sharing = en ? 'Organization and department sharing' : '组织与部门共享';
-    const both = [index, sharing].join(en ? ', ' : '、');
     const plans = offers(
       production(
         item(),
@@ -48,10 +52,10 @@ for (const en of [false, true]) {
       [
         ['Test', '¥12.99', '', index, false],
         ['B', '¥19.01', index, '', true],
-        ['C', '¥12.99', '', both, false],
-        ['D', '¥21.01', sharing, index, true],
-        ['E', '¥22.01', both, '', true],
-        ['F', '¥23.01', index, sharing, true],
+        ['C', '¥12.99', '', list(index, sharing, history, collaboration), false],
+        ['D', '¥21.01', sharing, list(index, history, collaboration), true],
+        ['E', '¥22.01', list(index, sharing), list(history, collaboration), true],
+        ['F', '¥23.01', index, list(sharing, history, collaboration), true],
       ],
     );
     assert.equal(plans[1].regular, 'WebDAV');
@@ -61,6 +65,34 @@ for (const en of [false, true]) {
     const [full] = offers(production(item({ slots: [1001, 1002, 2001, 2002, 3001, 3003] })), en);
     assert.equal(full.custom, false);
     assert.equal(full.included, index);
+  });
+
+  test(`${en ? 'en' : 'zh'}: Ultimate history and collaboration are independent opt-ins`, () => {
+    for (const [slots, included, excluded] of [
+      [undefined, '', list(index, sharing, history, collaboration)],
+      [[1004], history, list(index, sharing, collaboration)],
+      [[1005], collaboration, list(index, sharing, history)],
+      [[1005, 1003], list(sharing, collaboration), list(index, history)],
+      [[1005, 1004], list(history, collaboration), list(index, sharing)],
+      [[1003, 1005, 3003, 1004], list(index, sharing, history, collaboration), ''],
+    ]) {
+      const [plan] = offers(production(item({ tier: 3, slots }, 1200, 900)), en);
+      assert.equal(plan.included, included);
+      assert.equal(plan.excluded, excluded);
+      assert.equal(plan.renew, '¥9');
+      if (slots) assert.equal(plan.regular, '');
+    }
+  });
+
+  test(`${en ? 'en' : 'zh'}: AnyDoc belongs to the existing 3001 format plugins on both paid tiers`, () => {
+    for (const tier of [2, 3]) {
+      for (const slots of [undefined, null, [3001], [3001, 3003], [2001]]) {
+        const [plan] = offers(production(item({ tier, slots })), en);
+        if (!slots || slots.includes(3001)) assert.match(plan.regular, format);
+        else assert.doesNotMatch(plan.regular, /AnyDoc/);
+        assert.doesNotMatch(plan.included + plan.excluded, /AnyDoc/);
+      }
+    }
   });
 }
 test('a malformed or ambiguous paid package invalidates the entire quote', () => {
@@ -72,6 +104,8 @@ test('a malformed or ambiguous paid package invalidates the entire quote', () =>
     [null],
     [3003, 3003],
     [1003],
+    [1004],
+    [1005],
     [2003],
     [2004],
     [3002],
@@ -79,6 +113,9 @@ test('a malformed or ambiguous paid package invalidates the entire quote', () =>
     [3003.1],
   ]) {
     assert.throws(() => offers(production(item(), item({ id: 'b', label: 'B', slots }))), /selection/);
+  }
+  for (const slots of [[1004, 1004], [1005, 1005], ['1004'], ['1005'], [1004, 1005, 9999]]) {
+    assert.throws(() => offers(production(item({ tier: 3, slots }))), /selection/);
   }
   for (const bad of [
     { label: '' },

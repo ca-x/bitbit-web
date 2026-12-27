@@ -15,23 +15,31 @@ import zipfile
 import delivery
 import promote
 import source
-from verify import LICENSES, Request, digest, untar, verify
+from verify import CA, LEGAL_LIMITS, LICENSES, MIB, Request, digest, gunzip, untar, verify
 
 
 SHA = 'a' * 40
 REQUEST = Request('1.2.3', '123', SHA, '0' * 64)
-TERMS = {name: name.encode() for name in LICENSES}
+TERMS = {name: name.encode() for name in (
+    'LICENSE', 'LICENSE-VouchKit', 'notices/Rust.txt', 'notices/Web.txt',
+    'notices/RUST.md', 'notices/WEB.md', 'notices/System.txt',
+)}
 ELF = (b'\x7fELF\x02\x01\x01'.ljust(16, b'\0') + struct.pack('<HHIQQQIHHHHHH', 3, 62, 1, 120, 64, 0, 0, 64, 56, 1, 0, 0, 0)
        + struct.pack('<IIQQQQQQ', 1, 5, 120, 120, 0, 1, 1, 1) + b'\0')
 
 
-def tar(files, *, extra=None):
+def tar(files, *, extra=None, modes=None):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode='w', format=tarfile.GNU_FORMAT) as archive:
         for name, data in files.items():
             member = tarfile.TarInfo(name)
+            if data is None:
+                member.type = tarfile.DIRTYPE
+                member.mode = (modes or {}).get(name, 0o755)
+                archive.addfile(member)
+                continue
             member.size = len(data)
-            member.mode = 0o755 if name.endswith(('bitbit', 'bitbit-client')) else 0o644
+            member.mode = (modes or {}).get(name, 0o755 if name.endswith(('bitbit', 'bitbit-client')) else 0o644)
             archive.addfile(member, io.BytesIO(data))
         if extra:
             archive.addfile(extra)
@@ -42,9 +50,10 @@ def encode(obj):
     return json.dumps(obj).encode()
 
 
-def fixture(fault=''):
+def fixture(fault='', *, terms=TERMS, layer_terms=None, ca=b'cert', modes=None, layer_modes=None):
     base, image = REQUEST.base, REQUEST.image
-    layer = tar({'bitbit': ELF if fault != 'server' else b'bad', 'etc/ssl/certs/ca-certificates.crt': b'cert', **TERMS})
+    layer = tar({'bitbit': ELF if fault != 'server' else b'bad', CA: ca, 'notices': None,
+                 **(terms if layer_terms is None else layer_terms)}, modes=layer_modes)
     labels = {'version': REQUEST.version, 'revision': SHA, 'licenses': 'LicenseRef-Bitbit',
               'source': 'https://github.com/ca-x/bitbit-web'}
     if fault in labels:
@@ -101,7 +110,7 @@ def fixture(fault=''):
     fields = (f'version=1.2.3\nsha={SHA}\nrun=123\nattempt=2\nimage={image}\nid={desc["digest"]}\n')
     files = {base + '.tar': tar(oci), 'bitbit-client': ELF if fault != 'client' else b'bad',
              'space.heiyu.bitbit.png': b'\x89PNG\r\n\x1a\n', 'compose.yaml': ('image: ${BITBIT_IMAGE:-' + image + '}').encode(),
-             '.env.example': b'#', **TERMS, **{'docs/' + d + '.md': b'doc' for d in ('DAV-S3','OPERATIONS','SMB-NFS','SYNC')},
+             '.env.example': b'#', **terms, **{'docs/' + d + '.md': b'doc' for d in ('DAV-S3','OPERATIONS','SMB-NFS','SYNC')},
              'BUILD.txt': fields.encode()}
     if fault == 'private':
         files['docs/SYNC.md'] = b'github.com/example/project/secret'
@@ -112,7 +121,8 @@ def fixture(fault=''):
     files['SHA256SUMS'] = ''.join(f'{digest(v)}  {k}\n' for k, v in files.items()).encode()
     if fault == 'sums':
         files['SHA256SUMS'] += b'!'
-    raw = tar({base + '/' + k: v for k, v in files.items()}, extra=tarfile.TarInfo('../escape') if fault == 'path' else None)
+    raw = tar({base + '/notices': None, **{base + '/' + k: v for k, v in files.items()}},
+              extra=tarfile.TarInfo('../escape') if fault == 'path' else None, modes=modes)
     package = gzip.compress(raw + (raw if fault == 'hidden' else b''))
     name = base + '.tar.gz'
     outer = f'{digest(package)}  {name}\n'.encode()
@@ -129,6 +139,7 @@ def fixture(fault=''):
 class Offline(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.dict(LICENSES, {k: digest(v) for k, v in TERMS.items()}))
+        self.enterContext(patch('verify.CA_SHA256', digest(b'cert')))
         self.enterContext(patch.dict(promote.ENV, {}, clear=True))
         self.enterContext(patch('http.client.HTTPSConnection', side_effect=AssertionError))
         self.enterContext(patch('subprocess.run', side_effect=AssertionError))
@@ -144,6 +155,49 @@ class Offline(unittest.TestCase):
         for mode in ('raw', 'gzip', 'nested', 'classic', 'legacy'):
             outer, _, _ = verify(*fixture(mode), 2, 'example/project')
             self.assertEqual(set(outer), {REQUEST.base + '.tar.gz', 'SHA256SUMS'})
+
+    def test_notice_contract(self):
+        self.assertEqual(tuple(LICENSES), tuple(TERMS))
+        self.assertEqual(tuple(LEGAL_LIMITS), tuple(TERMS))
+        self.assertEqual(tuple(LEGAL_LIMITS.values()), (MIB, MIB, 8 * MIB - 1, 5 * MIB, 65536, 65536, 131072))
+        self.assertEqual(CA, 'etc/ssl/certs/ca-certificates.crt')
+        for name in TERMS:
+            missing = {k: v for k, v in TERMS.items() if k != name}
+            changed = {**TERMS, name: b'replaced'}
+            # Individually test package membership, layer membership, byte parity
+            # and independent pins even if *all* producer hashes were regenerated.
+            for i, kwargs in enumerate((dict(terms=missing, layer_terms=TERMS), dict(layer_terms=missing),
+                                        dict(layer_terms=changed), dict(terms=changed))):
+                with self.subTest(name=name, case=i), self.assertRaises(ValueError):
+                    verify(*fixture(**kwargs), 2, None)
+
+    def test_no_extra_notice_files_or_custom_roots(self):
+        for kwargs in (dict(ca=b'custom'), dict(terms={**TERMS, 'notices/src.rs': b'other'}),
+                       dict(layer_terms={**TERMS, 'notices/extra.txt': b'other'}),
+                       dict(layer_terms={**TERMS, 'notices/../other': b'other'}),
+                       dict(terms=dict(reversed(TERMS.items()))),
+                       dict(modes={REQUEST.base + '/notices': 0o777}),
+                       dict(modes={REQUEST.base + '/notices/Web.txt': 0o755}),
+                       dict(layer_modes={'notices': 0o700}),
+                       dict(layer_modes={'notices/Rust.txt': 0o666}), dict(layer_modes={CA: 0o600})):
+            with self.subTest(case=kwargs), self.assertRaises(ValueError):
+                verify(*fixture(**kwargs), 2, 'example/project')
+
+    def test_notice_bounds_even_if_pinned(self):
+        name = 'notices/Rust.txt'
+        data = b'a' * (MIB + 1)
+        with patch.dict(LICENSES, {name: digest(data)}):
+            verify(*fixture(terms={**TERMS, name: data}), 2, 'example/project')
+        for name, limit in LEGAL_LIMITS.items():
+            data = b'a' * (limit + 1)
+            with self.subTest(name=name), patch.dict(LICENSES, {name: digest(data)}), self.assertRaises(ValueError):
+                verify(*fixture(terms={**TERMS, name: data}), 2, None)
+
+    def test_notice_content_even_if_pinned(self):
+        name = 'notices/System.txt'
+        for data in (b'\0', b'\xff', b'github.com/example/project/internal'):
+            with self.subTest(data=data), patch.dict(LICENSES, {name: digest(data)}), self.assertRaises(ValueError):
+                verify(*fixture(terms={**TERMS, name: data}), 2, 'example/project')
 
     def test_reject_corruption_even_with_recomputed_package_hash(self):
         for fault in ('zip-link', 'zip-path', 'outer', 'path', 'extra', 'hidden', 'sums', 'client', 'terms', 'blob',
@@ -166,6 +220,20 @@ class Offline(unittest.TestCase):
         for data in (tar({'a': b'12'}), tar({'a': b'1'}, extra=tarfile.TarInfo('a'))):
             with self.assertRaises(ValueError):
                 untar(data, {'a': 1}, set())
+
+    def test_archive_boundaries(self):
+        name = 'notices/Web.txt'
+        raw = tar({name: b'a'})
+        # Python's TarInfo alone truncates names at NUL; no hidden suffix or
+        # nonzero padding may survive the raw header checks.
+        for data in (tar({name + '\0other': b'a'}), raw[:513] + b'x' + raw[514:], raw + raw):
+            with self.assertRaises(ValueError):
+                untar(data, {name: 1}, {'notices'})
+        gz = gzip.compress(raw)
+        self.assertEqual(gunzip(gz, len(raw)), raw)
+        for data, limit in ((gz, len(raw) - 1), (gz + gz, len(raw) * 2), (gz + b'!', len(raw))):
+            with self.assertRaises(ValueError):
+                gunzip(data, limit)
 
     def test_check_without_release_or_branch_protection(self):
         promote.ENV.update(GITHUB_SHA=SHA, MODE='check', GITHUB_RUN_ATTEMPT='1', GITHUB_ACTIONS='true',

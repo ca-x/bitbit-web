@@ -17,10 +17,21 @@ MIB = 1024**2
 MAX_ZIP = 256 * MIB
 NUMBER = r'(?:0|[1-9][0-9]{0,17})'
 TAG = re.compile(fr'v{NUMBER}\.{NUMBER}\.{NUMBER}')
-LICENSES = {
-    'LICENSE': 'df2232e5fc6ddb345accdfcff4e0c37176ee5624a66a09d408501392fa1836d0',
-    'LICENSE-VouchKit': 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4',
+# Reviewed bytes, not values supplied by the producer or by SHA256SUMS.
+# Keep insertion order in sync with the producer's delivery manifest.
+LEGAL = {
+    'LICENSE': (MIB, 'df2232e5fc6ddb345accdfcff4e0c37176ee5624a66a09d408501392fa1836d0'),
+    'LICENSE-VouchKit': (MIB, 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4'),
+    'notices/Rust.txt': (8 * MIB - 1, '367edec4fb7b60bf754ad662a399c3f5c50c32a9b6210fe7ac816e4e3bf6b1cb'),
+    'notices/Web.txt': (5 * MIB, '5e79da65bc30bffc3c99a01158c587e6cbc80591d2716a7119cc3a43d0f4786a'),
+    'notices/RUST.md': (65536, '0f37bbf2d042bf22192903b2b358184371ad61b0a99ac5178f111db4aed842e4'),
+    'notices/WEB.md': (65536, '700ef9bce221cd9782d28ca75892799cb97e83eec5c9e3bbe15d03c73660a47c'),
+    'notices/System.txt': (128 * 1024, '7922fccf440d7defcde0bc7da2fc2958b871d7d5602ff20f524d7bea7311d974'),
 }
+LICENSES = {name: pin for name, (_, pin) in LEGAL.items()}
+LEGAL_LIMITS = {name: limit for name, (limit, _) in LEGAL.items()}
+CA = 'etc/ssl/certs/ca-certificates.crt'
+CA_SHA256 = 'e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12'
 DOCS = ('DAV-S3', 'OPERATIONS', 'SMB-NFS', 'SYNC')
 
 
@@ -73,6 +84,9 @@ def untar(raw, limits, directories, executable=None, *, oci=False):
         offset += 512
         name = item.name
         require(name not in seen and not item.linkname and not (item.mode & 0o6000))
+        # Do not allow a second interpretation via a prefix or NUL suffix.
+        field = header[:100].rstrip(b'\0')
+        require(field == name.encode() or (item.isdir() and field == (name + '/').encode()))
         seen.add(name)
         if oci:
             require(len(seen) <= 12)
@@ -86,11 +100,17 @@ def untar(raw, limits, directories, executable=None, *, oci=False):
                 directories.add(name)
         if item.isdir():
             require(name in directories and item.size == 0)
+            if name == 'notices' or name.endswith('/notices'):
+                require(item.mode == 0o755)
             continue
         require(item.type in (tarfile.REGTYPE, tarfile.AREGTYPE) and name in limits)
         require(0 < item.size <= limits[name] and not (item.mode & 0o1000))
         if name == executable:
-            require(item.mode & 0o100)
+            require(item.mode & 0o100 and not (item.mode & 0o022))
+        elif not oci:
+            require(not (item.mode & 0o133))  # No executable data or group/world writes.
+            if name == CA or name in LICENSES or name.partition('/')[2] in LICENSES:
+                require(item.mode == 0o644)
         end = offset + item.size
         files[name] = raw[offset:end]
         offset = (end + 511) // 512 * 512
@@ -228,8 +248,9 @@ def check_image(data, request, files, repo):
         raw = gunzip(raw, 256 * MIB)
     no_private_reference(raw, repo)
     require(config['rootfs'] == {'type': 'layers', 'diff_ids': ['sha256:' + digest(raw)]})
-    root = untar(raw, {'bitbit': 240 * MIB, 'etc/ssl/certs/ca-certificates.crt': 2 * MIB,
-                       **{name: MIB for name in LICENSES}}, {'data', 'tmp', 'etc', 'etc/ssl', 'etc/ssl/certs'}, 'bitbit')
+    root = untar(raw, {'bitbit': 240 * MIB, CA: 2 * MIB, **LEGAL_LIMITS},
+                 {'data', 'tmp', 'etc', 'etc/ssl', 'etc/ssl/certs', 'notices'}, 'bitbit')
+    require(digest(root[CA]) == CA_SHA256)
     for name in LICENSES:
         require(root[name] == files[name])
     elf(root['bitbit'])
@@ -260,18 +281,18 @@ def verify(zip_data, request, attempt, repo):
     require(digest(outer[package]) == request.sha256)
     require(outer['SHA256SUMS'] == f'{request.sha256}  {package}\n'.encode())
     limits = {image: 280 * MIB, 'bitbit-client': 128 * MIB, 'space.heiyu.bitbit.png': 4 * MIB,
-              'compose.yaml': 65536, '.env.example': 65536, **{name: MIB for name in LICENSES},
+              'compose.yaml': 65536, '.env.example': 65536, **LEGAL_LIMITS,
               **{f'docs/{doc}.md': MIB for doc in DOCS}, 'BUILD.txt': 1024, 'SHA256SUMS': 4096}
     raw = gunzip(outer[package], 420 * MIB)
     no_private_reference(raw, repo)
     entries = untar(raw, {f'{base}/{k}': v for k, v in limits.items()},
-                    {base, base + '/docs'}, base + '/bitbit-client')
+                    {base, base + '/docs', base + '/notices'}, base + '/bitbit-client')
     del raw
     files = {k: entries[f'{base}/{k}'] for k in limits}
     sums = ''.join(f'{digest(files[k])}  {k}\n' for k in limits if k != 'SHA256SUMS')
     require(files['SHA256SUMS'] == sums.encode())
     for name, expected in LICENSES.items():
-        require(digest(files[name]) == expected)
+        require(digest(files[name]) == expected and '\0' not in files[name].decode('utf-8'))
     require(files['space.heiyu.bitbit.png'].startswith(b'\x89PNG\r\n\x1a\n'))
     images = [line.strip() for line in files['compose.yaml'].decode().splitlines() if line.strip().startswith('image:')]
     require(images == ['image: ${BITBIT_IMAGE:-' + request.image + '}'])
