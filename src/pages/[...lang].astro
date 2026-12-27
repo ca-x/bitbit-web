@@ -1,0 +1,423 @@
+---
+import '@fontsource-variable/manrope';
+import '../style.css';
+import { delivery, releases } from '../release.mjs';
+
+export function getStaticPaths() {
+  return [{ params: { lang: undefined } }, { params: { lang: 'en' } }];
+}
+const english = Astro.params.lang === 'en';
+const t = (zh: string, en: string) => (english ? en : zh);
+const base = import.meta.env.BASE_URL;
+const url = (path: string) => new URL(base + path, Astro.site).href;
+const title = t('Bitbit · 自托管网盘与目录同步', 'Bitbit · Self-hosted storage and file sync');
+const description = t(
+  '在自己的 NAS 或服务器上搭建网盘。从浏览器编辑和分享文件，用 Linux 客户端同步目录。',
+  'Run Bitbit on your NAS or server. Edit and share files from a browser and sync folders with the native Linux client.',
+);
+const official = delivery(import.meta.env.BITBIT_RELEASE);
+const preview = english ? 'english-dark' : 'files';
+const examples = [
+  {
+    label: t('临时分享', 'Sharing'),
+    title: t('谁能下载，能下载几次？', 'Choose who gets a copy.'),
+    text: t(
+      '发送公开链接，加上 6 位提取码，或只让指定成员领取。打开页面不会扣次数，文件开始发放时才扣。',
+      'Send a public link, require a six-digit code, or limit access to a specific member. Opening the link costs nothing. A use counts when the server issues the file.',
+    ),
+    note: t(
+      '短文本也能限次阅读。最后一次发放后，服务器移除当前记录，已保存的副本不受影响。',
+      'Limit views on short notes, too. The last read removes the live record, not copies a reader has saved.',
+    ),
+    shot: 'claim-coded',
+    w: 530,
+    h: 492,
+    alt: t('需要提取码的阅后即焚文本，还能领取一次。', 'A Chinese one-time note prompt requiring a code.'),
+  },
+  {
+    label: t('目录同步', 'Sync'),
+    title: t('换一台电脑，接着工作。', 'Pick up where you left off.'),
+    text: t(
+      '在 Linux 客户端选一对目录。只上传、只下载或双向同步，手动执行或定时运行。内容没变的文件会跳过。',
+      'Pair a local folder with a remote one. Upload, download or sync both ways, on demand or on a schedule. Unchanged files are skipped.',
+    ),
+    note: t(
+      '两端都改过？保留冲突副本让你核对。删除不会传到另一端，同步不能代替备份。',
+      'Edits on both sides produce a conflict copy for review. Deletions do not propagate. Sync is not a backup.',
+    ),
+    shot: 'sync',
+    w: 620,
+    h: 720,
+    alt: t(
+      '原生客户端的双向目录同步完成，一份上传、一份下载。',
+      'Chinese native client showing one upload and one download.',
+    ),
+  },
+  {
+    label: t('编辑与阅读', 'Reading'),
+    title: t('从一页笔记，到一张流程图。', 'From a note to a diagram.'),
+    text: t(
+      '在浏览器里改 Markdown、代码和 CSV。保存时如果别人先改过，Bitbit 会提示冲突，保留你正在编辑的内容。',
+      'Edit Markdown, code and CSV in the browser. If someone saved changes first, Bitbit alerts you and keeps your draft.',
+    ),
+    note: t(
+      '专业版增加 Mermaid 流程图、PDF 和 EPUB 阅读以及视频播放。',
+      'Pro adds Mermaid diagrams, PDF and EPUB readers, and video playback.',
+    ),
+    shot: 'mermaid',
+    w: 902,
+    h: 570,
+    alt: t('网盘里打开的 Mermaid 流程图。', 'A Mermaid diagram rendered inside Bitbit.'),
+  },
+  {
+    label: t('远程挂载', 'Mounts'),
+    title: t('在网盘里浏览远程文件。', 'Browse another drive in place.'),
+    text: t(
+      '旗舰版可以接入允许的 Bitbit、WebDAV 和 OpenList DAV。每个成员单独配置和断开连接，只能看到自己的挂载。',
+      'Ultimate connects to approved Bitbit, WebDAV and OpenList DAV sources. Each member manages their own connections and cannot see others’ mounts.',
+    ),
+    note: t(
+      '远端文件只读，连接凭据只放在内存。服务器重启后需要重连。Linux 客户端可选 FUSE。',
+      'Mounts are read-only. Credentials stay in memory, so reconnect after a restart. FUSE is optional on Linux.',
+    ),
+    shot: 'mounts',
+    w: 1436,
+    h: 560,
+    alt: t(
+      '远程挂载列表，包含连接状态和断开操作。',
+      'The remote storage view with connection status and a disconnect action.',
+    ),
+  },
+];
+const editions = [
+  [
+    t('标准版', 'Standard'),
+    t('个人非商业自托管', 'Non-commercial self-hosting'),
+    t('多用户、文本编辑、文件共享与目录同步', 'Multiple users, text editing, sharing and folder sync'),
+    t('本地地址、私网和本地域名', 'Local and private addresses, local domains'),
+    t('支持 *.heiyu.space 子域名', '*.heiyu.space subdomains'),
+  ],
+  [
+    t('专业版', 'Pro'),
+    t('包含标准版功能', 'Everything in Standard'),
+    t('成员配额、绑定自定义域名', 'Member quotas and a custom domain'),
+    t('WebDAV 和 S3 接入', 'WebDAV and S3 access'),
+    t('文档、图表和视频预览', 'Document, diagram and video previews'),
+  ],
+  [
+    t('旗舰版', 'Ultimate'),
+    t('包含专业版功能', 'Everything in Pro'),
+    t('SMB 3 和 NFSv3 接入', 'SMB 3 and NFSv3 access'),
+    t('每位成员独立的远程挂载', 'Private remote mounts per member'),
+    t('Linux 只读 FUSE 挂载', 'Read-only FUSE mounts on Linux'),
+  ],
+];
+const setup =
+  official &&
+  `sha256sum -c SHA256SUMS\ntar xzf ${official.base}.tar.gz\ncd ${official.base}\nsha256sum -c SHA256SUMS\ndocker load -i ${official.base}.tar\ndocker compose -p bitbit up -d --no-build --pull never --wait`;
+---
+
+<!doctype html>
+<html lang={t('zh-CN', 'en')}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <link rel="canonical" href={url(t('', 'en/'))} />
+    <link rel="alternate" hreflang="zh-CN" href={url('')} />
+    <link rel="alternate" hreflang="en" href={url('en/')} />
+    <link rel="alternate" hreflang="x-default" href={url('')} />
+    <link rel="icon" href={base + 'mark.webp'} type="image/webp" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={url(`images/${preview}.webp`)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url(t('', 'en/'))} />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      {t('跳到正文', 'Skip to content')}
+    </a>
+    <header class="wrap top">
+      <a class="brand" href={t('/', '/en/')} aria-label={t('CA-X 软件目录', 'CA-X app directory')}>
+        CA-X
+      </a>
+      <span class="divider" aria-hidden="true">
+        /
+      </span>
+      <a class="logo" href={base + t('', 'en/')}>
+        <img src={base + 'mark.webp'} width="38" height="38" alt="" />
+        Bitbit
+      </a>
+      <nav aria-label={t('主导航', 'Main')}>
+        <a href="#features">{t('功能', 'Features')}</a>
+        <a href="#plans">{t('版本与价格', 'Pricing')}</a>
+        <a href="#download">{t('部署与下载', 'Install')}</a>
+      </nav>
+      <a class="locale" href={base + t('en/', '')} lang={t('en', 'zh-CN')} hreflang={t('en', 'zh-CN')}>
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="1.7"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <ellipse cx="12" cy="12" rx="4.5" ry="10" />
+          <path d="M2 12h20" />
+        </svg>
+        {t('English', '中文')}
+      </a>
+    </header>
+    <main id="main">
+      <section class="sky" aria-labelledby="title">
+        <div class="hero wrap">
+          <div class="intro">
+            <p class="eyebrow">{t('Bitbit 自托管网盘', 'Bitbit · Self-hosted storage')}</p>
+            <h1 id="title">
+              {t('网盘在家，', 'Your files.')}
+              <br />
+              <span>{t('文件随身。', 'Your server.')}</span>
+            </h1>
+            <p class="lead">{description}</p>
+            <div class="actions">
+              <a class="primary" href="#download">
+                {t('查看部署方式', 'Installation')}
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  viewBox="0 0 20 20"
+                  stroke="currentColor"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                  stroke-width="1.8"
+                >
+                  <path d="M10 3v14M4 11l6 6 6-6" />
+                </svg>
+              </a>
+              <a href="#plans">{t('比较版本', 'Compare plans')}</a>
+            </div>
+          </div>
+          <div class="preview">
+            <a
+              href={base + `images/${preview}.webp`}
+              class="window"
+              aria-label={t('查看网页版工作台原图', 'View full web screenshot')}
+            >
+              {!english && (
+                <picture>
+                  <source media="(prefers-color-scheme:dark)" srcset={base + 'images/kumo-dark.webp'} />
+                  <img
+                    width="1440"
+                    height="1000"
+                    fetchpriority="high"
+                    src={base + 'images/files.webp'}
+                    alt="我的文件，按名称、修改时间和大小排列"
+                  />
+                </picture>
+              )}
+              {english && (
+                <img
+                  width="1280"
+                  height="1000"
+                  fetchpriority="high"
+                  src={base + 'images/english-dark.webp'}
+                  alt="The My files view in Bitbit"
+                />
+              )}
+            </a>
+            <picture class="phone">
+              <source media="(prefers-color-scheme:dark)" srcset={base + 'images/phone-dark-files.webp'} />
+              <img
+                width="390"
+                height="844"
+                src={base + 'images/phone.webp'}
+                alt={t('手机上的文件列表', 'Mobile file view in Chinese')}
+              />
+            </picture>
+          </div>
+        </div>
+      </section>
+      <section class="wrap section" id="features" aria-label={t('功能实拍', 'Product tour')}>
+        <fieldset class="tour">
+          <legend>{t('看看 Bitbit 怎么用', 'Inside Bitbit')}</legend>
+          {examples.map((entry, i) => (
+            <Fragment>
+              <input
+                type="radio"
+                name="feature"
+                id={entry.shot}
+                value={entry.shot}
+                checked={i === 0}
+                aria-controls={'panel-' + entry.shot}
+              />
+              <label for={entry.shot}>{entry.label}</label>
+            </Fragment>
+          ))}
+          {examples.map((entry) => (
+            <article class={'feature ' + entry.shot} id={'panel-' + entry.shot}>
+              <div class="topic">
+                <h2>{entry.title}</h2>
+                <p>{entry.text}</p>
+                <p>{entry.note}</p>
+              </div>
+              <a
+                class="sample"
+                href={base + `images/${entry.shot}.webp`}
+                aria-label={t('查看原图：', 'Full screenshot: ') + entry.label}
+              >
+                <img
+                  loading="lazy"
+                  width={entry.w}
+                  height={entry.h}
+                  src={base + `images/${entry.shot}.webp`}
+                  alt={entry.alt}
+                />
+              </a>
+            </article>
+          ))}
+        </fieldset>
+      </section>
+      <section id="plans" class="section wrap" aria-labelledby="pricing">
+        <h2 id="pricing">{t('版本与价格', 'Editions and pricing')}</h2>
+        <div class="price-source">
+          <p id="store" role="status">
+            {t('价格以樱桃商店结算页为准。', 'Final prices are set at CherryStore checkout.')}
+          </p>
+          <button id="refresh" hidden>
+            {t('重新获取', 'Retry')}
+          </button>
+        </div>
+        <div class="editions">
+          {editions.map(([name, ...features], index) => (
+            <article>
+              <h3>{name}</h3>
+              {index === 0 ? (
+                <div class="prices">
+                  <strong>{t('免费', 'Free')}</strong>
+                </div>
+              ) : (
+                <div class="prices" data-tier={index + 1}>
+                  {t('在樱桃商店查看', 'See CherryStore')}
+                </div>
+              )}
+              <ul>
+                {features.map((text) => (
+                  <li>{text}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+        <p class="note">
+          {t(
+            '管理员可在网盘「设置 → 版本与授权」里查看可购版本、续费或导入授权。授权绑定域名，功能以有效授权为准，不会自动开放协议端口。商用须另获授权。',
+            'Use Settings → License in Bitbit to view offers, renew or import a license. Features depend on the license and bound domain. Extra ports stay closed until configured. Commercial use requires express permission.',
+          )}
+        </p>
+      </section>
+      <section id="download" aria-labelledby="install" class="section wrap download">
+        <div>
+          <h2 id="install">{t('部署与下载', 'Install Bitbit')}</h2>
+          <p class="platform">Linux amd64 · Docker Compose v2</p>
+          {official ? (
+            <Fragment>
+              <p>
+                {t(
+                  '服务端镜像与桌面客户端打包在一起。请同时下载校验文件。',
+                  'The archive includes the server image and desktop client. Download the checksum too.',
+                )}
+              </p>
+              <div class="actions">
+                <a class="primary" href={official.archive}>
+                  {t('下载', 'Download')} v{official.version}
+                </a>
+                <a href={official.sums}>SHA256SUMS</a>
+              </div>
+            </Fragment>
+          ) : (
+            <Fragment>
+              <p>
+                {t(
+                  '首个正式版尚未发布。发布后，这里会提供 Docker 镜像、桌面客户端和校验文件。',
+                  'The first stable release is not out yet. The Docker image, desktop client and checksums will be available here.',
+                )}
+              </p>
+              <a class="release-link" href={releases}>
+                GitHub Releases <span aria-hidden="true">↗</span>
+              </a>
+            </Fragment>
+          )}
+        </div>
+        <div class="steps">
+          {official && (
+            <Fragment>
+              <p>
+                {t(
+                  '把两个文件放在新的空目录中，逐行执行，任一步失败就停止。',
+                  'In a fresh directory with both downloads, run one line at a time. Stop if any step fails.',
+                )}
+              </p>
+              <pre
+                tabindex="0"
+                role="region"
+                aria-label={t('离线安装命令', 'Offline setup commands')}
+              ><code>{setup}</code></pre>
+              <p>
+                {t('也可直接拉取镜像：', 'Alternatively pull the image:')}{' '}
+                <code>docker pull {official.image}</code>
+              </p>
+            </Fragment>
+          )}
+          <details open>
+            <summary>{t('在 NAS 上运行服务端', 'Run the server on your NAS')}</summary>
+            <p>
+              {t(
+                '服务端内嵌 Web，默认使用 SQLite。导入镜像并启动 Compose 后，在服务器本机打开 127.0.0.1:8080，按提示读取一次性设置码。也可以在首次启动前通过环境变量指定管理员和 PostgreSQL。',
+                'The web app is built in. SQLite is the default. After loading the image and starting Compose, visit 127.0.0.1:8080 on the server and follow the setup code instructions. You can also set admin credentials and PostgreSQL via environment variables before the first start.',
+              )}
+            </p>
+          </details>
+          <details>
+            <summary>{t('连接 Linux 原生客户端', 'Connect the Linux desktop client')}</summary>
+            <p>
+              {t(
+                '从同一压缩包解出 bitbit-client。目标系统为 Ubuntu 24.04 x86_64（GTK 4.14、glibc 2.39）。默认只在本机访问，跨设备使用前先配置 HTTPS，再用网盘地址和账号登录。',
+                'Extract bitbit-client from the same archive. Target: Ubuntu 24.04 x86_64 with GTK 4.14 and glibc 2.39. The server is local-only by default. Configure HTTPS before signing in from another device.',
+              )}
+            </p>
+          </details>
+          <details>
+            <summary>{t('备份与升级', 'Back up before upgrading')}</summary>
+            <p>
+              {t(
+                '停服后一起备份数据库、对象和站点凭据。使用 PostgreSQL 时，另存同一时间点的数据库快照。升级时保留项目名和数据卷。',
+                'Stop the server and back up the database, objects and site credentials together. Include a matching PostgreSQL snapshot if applicable. Keep the same project name and data volume when upgrading.',
+              )}
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a href={t('/', '/en/')}>
+        {t('更多 CA-X 软件', 'All CA-X apps')} <span aria-hidden="true">↗</span>
+      </a>
+      <a href={base + 'license.txt'}>{t('Bitbit 软件许可', 'Bitbit license')}</a>
+      <a href="https://github.com/ca-x/bitbit-web">GitHub</a>
+      <p>
+        {t(
+          '新版本采用专有许可。此前按 AGPLv3 授予的权利不变，第三方组件保留原许可。',
+          'New versions are proprietary. Prior AGPLv3 grants and third-party licenses remain in effect.',
+        )}
+      </p>
+    </footer>
+    <script src="../store.ts"></script>
+  </body>
+</html>

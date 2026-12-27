@@ -1,0 +1,35 @@
+Bitbit Software License Terms
+Copyright (c) 2026 the Bitbit copyright holders. All rights reserved.
+
+Scope and prior grants
+These terms govern the Bitbit rights holders' own source code and software
+provided with these terms, including the server, embedded web application
+and native client. They apply prospectively, not to the previously published
+revision 811ae753f009bba42e59fb349f7c7bbfa0d283aa or its predecessors. The
+version number alone does not determine the license. Nothing here limits any
+rights already granted under GNU AGPL version 3 or another license. The
+original AGPL text is preserved in LICENSE-AGPL-3.0 in the source repository.
+Third-party software, assets and independently licensed plugins remain under
+their respective licenses. These terms do not change ownership of user data.
+
+1. Standard edition. You may install and run the Standard edition in binary
+   form on systems you control for your own non-commercial use, free of
+   charge. Standard supports local addresses and domains and subdomains of
+   heiyu.space as documented for the applicable build.
+
+2. Paid editions and commercial use. Professional and Ultimate require a
+   valid license from the rights holder. Use is limited to the holder,
+   domains, features and term of that grant. Commercial use requires express
+   authorization from the rights holder and is governed by that grant.
+
+3. Source and distribution. You may make copies needed for permitted use,
+   installation and backup. Access to source code alone does not grant a
+   right to use, modify, publish, sublicense or redistribute it. Other uses,
+   including redistribution or resale of the software, offering it as a
+   hosted service to others, or transferring an issued license, require
+   separate permission. This does not restrict sharing your own files through
+   Bitbit or rights granted by applicable law or a separate license.
+
+4. Warranty. To the extent permitted by law, the software is provided as is,
+   without warranties of any kind. Liability for damages arising from its use
+   is excluded only to the extent permitted by applicable law.
