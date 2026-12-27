@@ -1,5 +1,5 @@
 // Only read published metadata. No artifact from an Actions run is a release.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { latest } from '../src/release.mjs';
@@ -33,6 +33,13 @@ if (!release) {
     if (url === pkg.sums && manifest !== `${archive.hash}  ${pkg.base}.tar.gz\n`)
       throw Error('Unexpected checksum');
   }
-  execFileSync('docker', ['pull', '--platform=linux/amd64', pkg.image], { stdio: 'inherit' });
+  // The image is also inside the verified offline bundle. Only advertise
+  // the separate registry command if the exact tag is anonymously accessible.
+  const pull = spawnSync('docker', ['pull', '--platform=linux/amd64', pkg.image], {
+    stdio: 'inherit',
+    timeout: 120000,
+  });
+  if (pull.status === 0) appendFileSync(process.env.GITHUB_ENV, `BITBIT_PUBLIC_IMAGE=${pkg.image}\n`);
+  else console.warn('::warning::GHCR pull unavailable. Offering the verified offline archive only.');
   appendFileSync(process.env.GITHUB_ENV, `BITBIT_RELEASE=${pkg.version}\n`);
 }

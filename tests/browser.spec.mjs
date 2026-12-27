@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { delivery } from '../src/release.mjs';
 import { endpoint, product } from '../src/prices.mjs';
 
 const base = '/bitbit-web/';
@@ -41,6 +42,22 @@ for (const lang of ['', 'en/']) {
   const candidateOptions = [history, collaboration].join(en ? ', ' : '、');
   const brand = en ? 'Bitbit' : '私屿';
   const productName = en ? 'Bitbit' : '私屿网盘';
+  test(`${path} offline bundle and registry have separate availability checks`, async ({ page }) => {
+    await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
+    await page.goto(path + '#download');
+    const section = page.locator('#download');
+    const pkg = delivery(process.env.BITBIT_RELEASE);
+    if (!pkg) {
+      await expect(section.locator('.actions a, pre, code')).toHaveCount(0);
+      return;
+    }
+    await expect(section.locator('.actions a').first()).toHaveAttribute('href', pkg.archive);
+    await expect(section.locator('.actions a').last()).toHaveAttribute('href', pkg.sums);
+    await expect(section.locator('pre')).toContainText(`docker load -i ${pkg.base}.tar`);
+    const pull = section.locator('code').filter({ hasText: 'docker pull' });
+    if (process.env.BITBIT_PUBLIC_IMAGE === pkg.image) await expect(pull).toHaveText(`docker pull ${pkg.image}`);
+    else await expect(pull).toHaveCount(0);
+  });
   test(`${path} localized identity and link previews`, async ({ page }) => {
     await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
     await page.goto(path);
@@ -52,6 +69,9 @@ for (const lang of ['', 'en/']) {
     await expect(page.locator('link[rel=apple-touch-icon]')).toHaveAttribute('href', base + 'bitbit.png');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(productName);
     await expect(page.locator('footer a[href$="license.txt"]')).toContainText(brand);
+    await expect(page.locator('footer a[href$="THIRD_PARTY.md"]')).toHaveText(
+      en ? 'Third-party sources' : '第三方组件与源码',
+    );
     await expect(page.locator('#download')).toContainText('bitbit-client');
 
     const title = await page.title();
@@ -131,21 +151,21 @@ for (const lang of ['', 'en/']) {
       en ? 'does not revoke separate grants' : '移出部门不影响独立授予的权限',
     );
   });
-  test(`${path} Ultimate preview separates file ownership from permission to edit`, async ({ page }) => {
+  test(`${path} Optional Ultimate features separate file ownership from permission to edit`, async ({ page }) => {
     await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
     await page.goto(path + '#plans');
     const plans = page.locator('#plans');
     for (const feature of [history, collaboration]) {
       const editions = plans.getByRole('article').filter({ hasText: feature });
       await expect(editions.getByRole('heading')).toHaveText([en ? 'Ultimate' : '旗舰版']);
-      await expect(editions).toContainText(en ? /release candidate/i : '候选版');
+      await expect(editions).toContainText(en ? /licensed separately/i : '单独授权');
     }
     const preview = plans.locator('.candidate');
     await expect(preview.getByRole('heading')).toHaveText(
-      en ? /Release candidate.*Ultimate-only/ : /候选版.*仅限旗舰版/,
+      en ? 'Optional features for Ultimate' : '旗舰版可选功能',
     );
     await expect(preview).toContainText(
-      en ? /not a release announcement, price quote or store listing/ : /不代表已正式发布、定价或上架/,
+      en ? 'Check which options your Ultimate plan includes' : '请核对套餐是否包含所需功能',
     );
     await expect(preview.locator('dt')).toHaveText([history, collaboration]);
     const versions = preview.locator('dd').first();

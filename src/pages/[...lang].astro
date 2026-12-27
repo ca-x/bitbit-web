@@ -123,8 +123,8 @@ const editions = [
     t('Linux 只读 FUSE 挂载', 'Read-only FUSE mounts on Linux'),
     t('按组织或部门共享文件（需相应授权）', 'File sharing by organization or department (if licensed)'),
     t(
-      '候选版可选：文件历史版本、多人实时协作',
-      'Release candidate options: file version history and real-time collaboration',
+      '单独授权：文件历史版本、多人实时协作',
+      'Licensed separately: file version history and real-time collaboration',
     ),
   ],
 ];
@@ -329,11 +329,11 @@ const setup =
           ))}
         </div>
         <section class="candidate">
-          <h3>{t('候选版新功能（仅限旗舰版）', 'Release candidate: Ultimate-only features')}</h3>
+          <h3>{t('旗舰版可选功能', 'Optional features for Ultimate')}</h3>
           <p>
             {t(
-              '标准版和专业版均不含这两项功能。以下预览不代表已正式发布、定价或上架。',
-              'Neither feature is included in Standard or Pro. This preview is not a release announcement, price quote or store listing.',
+              '标准版和专业版均不含这两项功能。购买旗舰版前，请核对套餐是否包含所需功能。',
+              'Neither feature is included in Standard or Pro. Check which options your Ultimate plan includes before buying.',
             )}
           </p>
           <dl>
@@ -437,10 +437,12 @@ const setup =
                 role="region"
                 aria-label={t('离线安装命令', 'Offline setup commands')}
               ><code>{setup}</code></pre>
-              <p>
-                {t('也可直接拉取镜像：', 'Alternatively pull the image:')}{' '}
-                <code>docker pull {official.image}</code>
-              </p>
+              {import.meta.env.BITBIT_PUBLIC_IMAGE === official.image && (
+                <p>
+                  {t('也可直接拉取镜像：', 'Alternatively pull the image:')}{' '}
+                  <code>docker pull {official.image}</code>
+                </p>
+              )}
             </Fragment>
           )}
           <details open>
@@ -478,6 +480,9 @@ const setup =
         {t('更多 CA-X 软件', 'All CA-X apps')} <span aria-hidden="true">↗</span>
       </a>
       <a href={base + 'license.txt'}>{t('私屿网盘软件许可', 'Bitbit license')}</a>
+      <a href="https://github.com/ca-x/bitbit-web/blob/main/THIRD_PARTY.md">
+        {t('第三方组件与源码', 'Third-party sources')}
+      </a>
       <a href="https://github.com/ca-x/bitbit-web">GitHub</a>
       <p>
         {t(

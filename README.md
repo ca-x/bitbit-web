@@ -10,7 +10,7 @@
 
 ## 分发与安装
 
-**版本与下载**：请以[正式发行页](https://github.com/ca-x/bitbit-web/releases)和官网公布的版本为准。本站上线、界面截图和自动化测试通过都不代表软件已可下载。
+**[下载最新正式版](https://github.com/ca-x/bitbit-web/releases/latest)**：请选择 `bitbit-<版本>-linux-amd64.tar.gz` 和 `SHA256SUMS`。GitHub 自动生成的 Source code 仅包含官网和发行工具，不能用于部署网盘。
 
 - Linux amd64 离线包包含服务端镜像、桌面客户端 `bitbit-client`、Compose、许可和运维手册。下载时先在空目录用同版 `SHA256SUMS` 校验归档，解包后再校验内部文件。不要把不同版本的镜像和客户端混用。
 - 服务端内嵌 Web，默认使用 SQLite。启动后从服务器本机打开 `http://127.0.0.1:8080`，按向导设置管理员。首次启动也能通过环境变量指定账号、密码和数据库连接。跨设备登录请先配置 HTTPS。
@@ -38,4 +38,4 @@
 
 ## 软件许可
 
-[私屿网盘软件许可](public/license.txt)适用于随附这些条款的软件。原 AGPLv3 授权和第三方许可不变。本站字体 [Manrope](public/manrope-license.txt) 采用 SIL OFL 1.1。
+[私屿网盘软件许可](public/license.txt)适用于随附这些条款的软件。原 AGPLv3 授权和第三方许可不变。另见[第三方组件与源码获取](THIRD_PARTY.md)。本站字体 [Manrope](public/manrope-license.txt) 采用 SIL OFL 1.1。
