@@ -44,7 +44,7 @@ jobs:
       - *checkout
       - *guard
       - id: scan
-        name: Resolve stable tags to commits reachable from source main
+        name: Check only the selected stable tag against its public commit pin
         env:
           SRC_DEPLOY_KEY: ${{ secrets.SRC_DEPLOY_KEY }}
           SOURCE_REPOSITORY: ${{ secrets.SOURCE_REPOSITORY }}
@@ -61,7 +61,7 @@ jobs:
       deployments: read
     steps:
       - *checkout
-      - name: Dispatch only unseen tag and commit pairs on public main
+      - name: Require a successful pinned check before requesting a new release
         env:
           GH_TOKEN: ${{ github.token }}
           TAGS: ${{ needs.refs.outputs.tags }}

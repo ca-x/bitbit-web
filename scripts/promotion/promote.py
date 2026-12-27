@@ -59,11 +59,12 @@ def guard(approved=False):
         require(policies['total_count'] == 1 and rule['name'] == 'main' and rule['type'] == 'branch')
         if name != 'release':
             continue  # scheduled reads need a branch restriction, not human approval
-        require(environment.get('can_admins_bypass', False) is False)
+        require(environment.get('can_admins_bypass') is False)
         review_rule, = [r for r in environment['protection_rules'] if r['type'] == 'required_reviewers']
         reviewers = review_rule['reviewers']
         require(review_rule['prevent_self_review'] is True and reviewers
-                and all(r['type'] in ('User', 'Team') and r['reviewer']['id'] > 0 for r in reviewers))
+                and all(r['type'] in ('User', 'Team') and type(r['reviewer']['id']) is int
+                        and r['reviewer']['id'] > 0 for r in reviewers))
         if approved:
             reviews = public('/actions/runs/' + ENV['GITHUB_RUN_ID'] + '/approvals')
             applicable = [r for r in reviews if any(e['id'] == environment['id'] for e in r['environments'])]
@@ -84,27 +85,43 @@ def pages(path, key=None):
     raise ValueError('incomplete history')
 
 
-def pending(tags, retry=False):
-    # A failed dispatch is a decision too. A new SHA requires a new version.
-    for tag, sha in tags.items():
-        validate('publish', tag, sha)
-    existing = {ref['name'] for ref in pages('/tags')}
-    seen = set()
+def require_check(run):
+    # A rerun with skipped jobs can be green without having built anything.
+    require(run and run['run_attempt'] == 1 and run['status'] == 'completed' and run['conclusion'] == 'success')
+    require(type(run['id']) is int and run['id'] > 0)
+    jobs = list(pages(f"/actions/runs/{run['id']}/attempts/1/jobs", 'jobs'))
+    expected = {'guard': 'success', 'build': 'success', 'approval': 'skipped',
+                'recheck': 'skipped', 'publish': 'skipped'}
+    require(len(jobs) == len(expected) and {job['name']: job['conclusion'] for job in jobs} == expected)
+
+
+def pending(tag, revision, *, retry=False):
+    validate('publish', tag, revision)
+    if any(ref['name'] == tag for ref in pages('/tags')):
+        return False
+    seen = False
+    check = None
     for run in pages('/actions/workflows/release.yml/runs', 'workflow_runs'):
         if run['event'] != 'workflow_dispatch' or run['head_branch'] != 'main':
             continue
         parts = run['display_title'].split()
-        if len(parts) == 3 and parts[0] == 'publish' and parts[1] in tags:
-            require(parts[2] == tags[parts[1]])
-            seen.add(parts[1])
-    return sorted(tags.keys() - existing - (set() if retry else seen),
-                  key=lambda name: tuple(map(int, name[1:].split('.'))))
+        if len(parts) == 3 and parts[:2] == ['publish', tag]:
+            require(parts[2] == revision)
+            seen = True
+        if (run['display_title'] == 'check main ' + revision and run['head_sha'] == ENV['GITHUB_SHA']
+                and run['path'] == '.github/workflows/release.yml'
+                and (not check or run['run_number'] > check['run_number'])):
+            check = run
+    if seen and not retry:  # A failed dispatch needs an explicit retry with the same pin.
+        return False
+    require_check(check)
+    return True
 
 
 def dispatch():
-    tags = json.loads(ENV['TAGS'])
-    for tag in pending(tags):
-        inputs = {'mode': 'publish', 'tag': tag, 'revision': tags[tag]}
+    (tag, revision), = json.loads(ENV['TAGS']).items()
+    if pending(tag, revision):
+        inputs = {'mode': 'publish', 'tag': tag, 'revision': revision}
         http(API, REPO + '/actions/workflows/release.yml/dispatches', 'Bearer ' + ENV['GH_TOKEN'],
              post={'ref': 'main', 'inputs': inputs, 'return_run_details': False}, status=204)
 
@@ -172,7 +189,7 @@ def main(command):
     validate(ENV['MODE'], tag, revision)
     guard(approved=command != 'guard')
     if ENV['MODE'] == 'publish':
-        require(pending({tag: revision}, retry=True) == [tag])
+        require(pending(tag, revision, retry=True))
     if command == 'publish':
         request = Request(tag[1:], ENV['GITHUB_RUN_ID'], revision, ENV['PACKAGE_SHA256'])
         publish(request, Path(ENV['RUNNER_TEMP']) / 'bitbit-release')

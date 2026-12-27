@@ -138,6 +138,8 @@ def fixture(fault='', *, terms=TERMS, layer_terms=None, ca=b'cert', modes=None, 
 
 class Offline(unittest.TestCase):
     def setUp(self):
+        self.pin = self.enterContext(patch.object(source, 'CANDIDATE'))
+        self.pin.read_bytes.return_value = f'v1.2.3 {SHA}\n'.encode()
         self.enterContext(patch.dict(LICENSES, {k: digest(v) for k, v in TERMS.items()}))
         self.enterContext(patch('verify.CA_SHA256', digest(b'cert')))
         self.enterContext(patch.dict(promote.ENV, {}, clear=True))
@@ -256,23 +258,58 @@ class Offline(unittest.TestCase):
         with patch.dict(promote.ENV, MODE='publish', TAG='v1.2.3', REVISION=SHA), self.assertRaises(ValueError):
             promote.main('guard')
 
+    def history(self):
+        promote.ENV.update(TAGS=json.dumps({'v1.2.3': SHA}), GH_TOKEN='fixture', GITHUB_SHA='b' * 40)
+        runs = [{'id': 7, 'run_number': 3, 'run_attempt': 1, 'event': 'workflow_dispatch', 'head_branch': 'main',
+                 'path': '.github/workflows/release.yml', 'status': 'completed', 'conclusion': 'success',
+                 'display_title': 'check main ' + SHA, 'head_sha': promote.ENV['GITHUB_SHA']}]
+        jobs = [{'name': name, 'conclusion': 'success' if name in ('guard', 'build') else 'skipped'}
+                for name in ('guard', 'build', 'approval', 'recheck', 'publish')]
+        tags = [{'name': 'v1.0.0'}]
+        paths = {'/tags': tags, '/actions/workflows/release.yml/runs': runs, '/actions/runs/7/attempts/1/jobs': jobs}
+        self.enterContext(patch.object(promote, 'pages', side_effect=lambda path, *args: paths[path]))
+        return tags, runs, jobs
+
     def test_dispatch_pins_and_deduplication(self):
-        tags = {tag: SHA for tag in ('v1.0.0', 'v1.2.3', 'v1.10.0', 'v1.2.4')}
-        past = {'event': 'workflow_dispatch', 'head_branch': 'main', 'conclusion': 'failure',
-                'display_title': 'publish v1.2.3 ' + SHA}
-        self.enterContext(patch.object(promote, 'pages', side_effect=lambda path, *a:
-                                     [{'name': 'v1.0.0'}] if path == '/tags' else [past]))
-        self.assertEqual(promote.pending(tags), ['v1.2.4', 'v1.10.0'])
-        self.assertEqual(promote.pending(tags, retry=True), ['v1.2.3', 'v1.2.4', 'v1.10.0'])
-        promote.ENV.update(TAGS=json.dumps(tags), GH_TOKEN='fixture')
+        tags, runs, _ = self.history()
         with patch.object(promote, 'http') as http:
             promote.dispatch()
-            self.assertEqual(http.call_count, 2)
             self.assertEqual(http.call_args.kwargs['post'], {'ref': 'main', 'return_run_details': False, 'inputs': {
-                'mode': 'publish', 'tag': 'v1.10.0', 'revision': SHA}})
-        tags['v1.2.3'] = 'b' * 40
+                'mode': 'publish', 'tag': 'v1.2.3', 'revision': SHA}})
+            runs.append(dict(runs[0], conclusion='failure', display_title='publish v1.2.3 ' + SHA))
+            promote.dispatch()
+            http.assert_called_once()
+        self.assertTrue(promote.pending('v1.2.3', SHA, retry=True))
+        with patch.dict(runs[-1], display_title='publish v1.2.3 ' + 'c' * 40), self.assertRaises(ValueError):
+            promote.pending('v1.2.3', SHA, retry=True)
+        tags.append({'name': 'v1.2.3'})
+        self.assertFalse(promote.pending('v1.2.3', SHA, retry=True))
+
+    def test_publish_requires_latest_matching_check_and_actual_build(self):
+        _, runs, jobs = self.history()
+        for bad in (dict(head_sha=SHA), dict(display_title='check main'), dict(path='other.yml'),
+                    dict(head_branch='other'), dict(event='push'), dict(run_attempt=2), dict(conclusion='failure')):
+            with self.subTest(bad=bad), patch.dict(runs[0], bad), self.assertRaises(ValueError):
+                promote.pending('v1.2.3', SHA, retry=True)
+        for job in jobs:
+            bad = 'skipped' if job['conclusion'] == 'success' else 'success'
+            with patch.dict(job, conclusion=bad), self.assertRaises(ValueError):
+                promote.pending('v1.2.3', SHA)
+        runs.append(dict(runs[0], run_number=4, status='in_progress', conclusion=None))
         with self.assertRaises(ValueError):
-            promote.pending(tags, retry=True)
+            promote.pending('v1.2.3', SHA, retry=True)
+
+    def test_manual_and_watch_cannot_select_another_pair(self):
+        for tag, sha in [('v1.2.4', SHA), ('v1.2.3', 'b' * 40)]:
+            with self.assertRaises(ValueError):
+                source.validate('publish', tag, sha)
+            with patch.dict(promote.ENV, TAGS=json.dumps({tag: sha})), self.assertRaises(ValueError):
+                promote.dispatch()
+        line = self.pin.read_bytes.return_value
+        for invalid in (line.rstrip(), line + line, line.upper(), line[:20] + b'\n', b'v01.2.3' + line[6:]):
+            self.pin.read_bytes.return_value = invalid
+            with self.assertRaises(ValueError):
+                source.candidate()
 
     def test_mode_validation(self):
         source.validate('check', '', '')
@@ -378,6 +415,8 @@ class Offline(unittest.TestCase):
 
         reviews = [review]
 
+        env = {'can_admins_bypass': False}
+
         def public(path):
             if path.endswith('approvals'):
                 return reviews
@@ -385,17 +424,20 @@ class Offline(unittest.TestCase):
                 return {'total_count': 1, 'branch_policies': [policy]}
             if path.endswith('main'):
                 return {'protected': True, 'commit': {'sha': SHA}}
-            return {'name': path.split('/')[-1], 'id': 2, 'protection_rules': [protection],
+            return {**env, 'name': path.split('/')[-1], 'id': 2, 'protection_rules': [protection],
                     'deployment_branch_policy': {'custom_branch_policies': True, 'protected_branches': False}}
 
         self.enterContext(patch.object(promote, 'public', side_effect=public))
         promote.guard(approved=True)
+        with patch.dict(env, clear=True), self.assertRaises(ValueError):
+            promote.guard(approved=True)
         for history in ([], [review, {**review, 'state': 'rejected'}]):
             reviews[:] = history
             with self.assertRaises(ValueError):
                 promote.guard(approved=True)
         reviews[:] = [review]
-        for obj, key, bad in ((protection, 'prevent_self_review', False), (protection, 'reviewers', []),
+        for obj, key, bad in ((env, 'can_admins_bypass', True), (protection, 'prevent_self_review', False),
+                              (protection, 'reviewers', []),
                               (policy, 'type', 'tag'), (policy, 'name', '*'), (review['user'], 'id', 10),
                               (review['user'], 'type', 'Bot'), (review, 'state', 'rejected'), (review, 'environments', [])):
             with patch.dict(obj, {key: bad}), self.subTest(key=key), self.assertRaises(ValueError):
@@ -416,11 +458,20 @@ class LocalOnly(unittest.TestCase):
         main = git('commit-tree', tree, '-p', base, '-m', 'head')
         git('update-ref', source.MAIN, main)
         self.assertEqual(source.resolve(root, ''), main)
+        pin = self.enterContext(patch.object(source, 'CANDIDATE'))
+        pin.read_bytes.return_value = f'v1.2.3 {base}\n'.encode()
         self.assertEqual(source.discover(root), {})
-        git('tag', '-a', 'v1.2.3', base, '-m', 'fixture')
         git('tag', 'v1.3.0', main)
         git('tag', 'v1.3.1-rc1', main)
-        self.assertEqual(source.discover(root), {'v1.2.3': base, 'v1.3.0': main})
+        self.assertEqual(source.discover(root), {})
+        git('tag', '-a', 'v1.2.3', base, '-m', 'fixture')
+        self.assertEqual(source.discover(root), {'v1.2.3': base})
+        with self.assertRaises(ValueError):
+            source.resolve(root, 'v1.2.3', base, at_tip=True)
+        self.assertEqual(source.resolve(root, 'v1.3.0', main, at_tip=True), main)
+        pin.read_bytes.return_value = f'v1.2.3 {main}\n'.encode()
+        with self.assertRaises(ValueError):
+            source.discover(root)
         with self.assertRaises(ValueError):
             source.resolve(root, 'v1.2.3', main)
         git('update-ref', source.MAIN, base)

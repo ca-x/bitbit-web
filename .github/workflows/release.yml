@@ -69,7 +69,7 @@ jobs:
           if [[ $MODE == publish ]]; then sudo apt-get install -y --no-install-recommends age; fi
           df -h /
       - id: source
-        name: Fetch source over pinned SSH and detach at a verified main ancestor
+        name: Fetch over pinned SSH and enforce the selected main tip for publication
         env: &source
           SRC_DEPLOY_KEY: ${{ secrets.SRC_DEPLOY_KEY }}
           SOURCE_REPOSITORY: ${{ secrets.SOURCE_REPOSITORY }}
@@ -146,7 +146,7 @@ jobs:
     steps:
       - *checkout
       - *approved
-      - name: Reject deleted, moved or unreachable source tags after review
+      - name: Require the same selected tag and main tip after review
         env: *source
         run: python3 -B scripts/promotion/source.py recheck
       - *approved

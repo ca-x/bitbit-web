@@ -4,6 +4,15 @@
 its current `main` on disposable GitHub-hosted Ubuntu 24.04 runners. The source
 repository needs no Actions workflow, dispatch credential or write access.
 
+## Select one candidate
+
+Commit exactly one line to [`scripts/promotion/candidate.txt`](scripts/promotion/candidate.txt)
+on protected public `main`: the stable tag, one space, the reviewed 40-character
+lowercase source commit ID and a final LF. No URLs, credentials or private review
+records. Review this change like a workflow change. This file selects the only
+pair eligible for publication; it does **not** authorize publication. A source tag
+is a request, not a trust anchor. Source-side paid rulesets are not required.
+
 ## First run: a full check without a tag
 
 Pre-create **source-read** here. Choose **Selected branches and tags** with
@@ -20,7 +29,8 @@ The check does not require a branch ruleset, a `release` environment, reviewers,
 registry access or age keys. With the workflows on public `main`:
 
 ```sh
-gh workflow run release.yml --repo ca-x/bitbit-web --ref main -f mode=check
+read -r tag revision < scripts/promotion/candidate.txt
+gh workflow run release.yml --repo ca-x/bitbit-web --ref main -f mode=check -f revision="$revision"
 ```
 
 `check` is the default. With no tag, it fetches the source `main` tip, detaches at
@@ -28,6 +38,12 @@ that commit and uses it as `SOURCE_SHA`, not the public workflow SHA. Optionally
 supply `-f tag=vX.Y.Z` to check a stable tag and `-f revision=...` to require an
 exact 40-character lowercase commit. Never pass credentials or a source URL as
 inputs. Inputs and run titles are public.
+
+Only a fresh `check main <commit>` on the current public workflow commit counts
+for publication. Its latest matching run must be attempt 1 with successful
+`guard` and `build` and skipped `approval`, `recheck` and `publish`. Blank or
+tagged checks are diagnostic only. Re-check after either main changes. Complete
+the private acceptance and distribution reviews before creating the source tag.
 
 The read-only build job frees disk before installing native dependencies, runs
 version, advisory and script checks, Rust formatting, tests, server E2E, Clippy,
@@ -41,9 +57,11 @@ checks; it may build and deploy the public website.
 
 ## Enable reviewed publication separately
 
-1. Protect public `main` and source release tags against unauthorized changes.
-   Treat `vX.Y.Z` as immutable; the version in the source tree must agree. Require
-   review for changes to this pipeline and its trust settings.
+1. Protect public `main` against deletion and force pushes. Protect public `v*`
+   against updates and deletion with no bypass or exclusions; enable immutable
+   releases. Restrict source writes and never move source tags. The version in
+   the source tree must agree. Review all changes to this pipeline and its trust
+   settings. Keep both main branches fixed throughout publication.
 2. Pre-create **release** with the same exact `main` branch policy, required
    reviewers, **Prevent self-review** enabled and administrator bypass disabled.
    Choose reviewers independent of whoever requests a release. Never bypass a
@@ -70,13 +88,14 @@ manually. This is **not** the no-tag check: it can request real releases.
 gh workflow run watch.yml --repo ca-x/bitbit-web --ref main
 ```
 
-Only stable `vX.Y.Z` tags are considered, with no leading zeroes, prereleases or
-build metadata. Annotated tags are peeled to commits. Tags must be reachable from
-source `main`. A separate job without source credentials dispatches `release.yml`
-on public `main`, pinning both tag and commit. Existing public tags and recorded
-publish requests (including failures) suppress repeat dispatch. Conflicting pins
-are rejected. Discovery sees all eligible source tags on its first scan; Actions
-history is finite. Keep tags immutable even after history expires.
+Only the selected stable `vX.Y.Z` is considered. Other tags never trigger a
+request. Discovery peels annotated tags and checks the pin and source `main`
+ancestry. A separate job without source credentials checks the pin and successful
+check history before dispatching `release.yml` on public `main`. Existing public
+tags and recorded publish requests (including failures) suppress repeat dispatch.
+Conflicting pins are rejected. Actions history is finite. Keep tags immutable
+even after history expires. Both manual and automatic publish runs require the
+same pin, successful check and exact source `main` tip, not merely an ancestor.
 
 A publish build follows the same checks. No plaintext candidate or build cache is
 uploaded. The one-day Actions artifact contains only age ciphertext. Its size,
@@ -84,7 +103,7 @@ run ID, release tag, commit pin and digests are not secrets. Before approving,
 compare the public workflow revision, tag and peeled source commit privately,
 review the changes, and check the successful build stages. The `release` gate
 requires a recorded approval for that environment on this run. A separate
-read-only job checks the source tag and ancestry again after approval. The final
+read-only job checks the source tag, pin and main tip again after approval. The final
 publisher also uses `release`; approve a second prompt if GitHub requests one.
 Approve within artifact retention. Do not use **Re-run jobs**.
 

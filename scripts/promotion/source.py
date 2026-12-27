@@ -13,15 +13,25 @@ from verify import TAG, require
 
 ENV = os.environ
 SHA = re.compile('[0-9a-f]{40}')
+CANDIDATE = Path(__file__).with_name('candidate.txt')
 # https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
 HOST = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n'
 MAIN = 'refs/remotes/source/main'
+
+
+def candidate():
+    # One canonical line in the same public commit as the release workflow.
+    pin = re.fullmatch(fr'({TAG.pattern}) ({SHA.pattern})\n', CANDIDATE.read_bytes().decode('ascii'))
+    require(pin)
+    return pin.groups()
 
 
 def validate(mode, tag, revision):
     require(mode in ('check', 'publish'))
     require((not tag and mode == 'check') or TAG.fullmatch(tag))
     require((not revision and mode == 'check') or SHA.fullmatch(revision))
+    if mode == 'publish':
+        require((tag, revision) == candidate())
 
 
 def git(root, *args, ssh=None):
@@ -33,11 +43,14 @@ def git(root, *args, ssh=None):
                                    stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL).strip()
 
 
-def resolve(root, tag, expected=''):
+def resolve(root, tag, expected='', *, at_tip=False):
     ref = 'refs/tags/' + tag if tag else MAIN
     sha = git(root, 'rev-parse', '--verify', ref + '^{commit}').decode('ascii')
     require(SHA.fullmatch(sha) and (not expected or expected == sha))
-    git(root, 'merge-base', '--is-ancestor', sha, MAIN)
+    if at_tip:
+        require(git(root, 'rev-parse', '--verify', MAIN).decode('ascii') == sha)
+    else:
+        git(root, 'merge-base', '--is-ancestor', sha, MAIN)
     return sha
 
 
@@ -66,8 +79,12 @@ def fetch(root, repository, key, *, scan=False, checkout=False, tag=''):
 
 
 def discover(root):
-    refs = git(root, 'for-each-ref', '--format=%(refname:strip=2)', 'refs/tags').decode('ascii', 'replace')
-    return {tag: resolve(root, tag) for tag in refs.splitlines() if TAG.fullmatch(tag)}
+    tag, expected = candidate()
+    ref = 'refs/tags/' + tag
+    refs = git(root, 'for-each-ref', '--format=%(refname)', ref).splitlines()
+    if ref.encode('ascii') not in refs:
+        return {}
+    return {tag: resolve(root, tag, expected)}
 
 
 def main(command):
@@ -86,7 +103,7 @@ def main(command):
         if scan:
             output = 'tags=' + json.dumps(discover(root), separators=(',', ':'))
         else:
-            revision = resolve(root, tag, expected)
+            revision = resolve(root, tag, expected, at_tip=ENV['MODE'] == 'publish')
             if command == 'checkout':
                 git(root, 'checkout', '-q', '--detach', revision)
                 require(git(root, 'rev-parse', 'HEAD').decode() == revision)
