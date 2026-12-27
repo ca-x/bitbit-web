@@ -108,7 +108,7 @@ const editions = [
   [
     t('专业版', 'Pro'),
     t('可在标准版基础上按套餐选用', 'Options beyond Standard vary by package'),
-    t('成员配额、绑定自定义域名', 'Member quotas and a custom domain'),
+    t('成员配额、自定义域名，0.1.1 起可设置站点名称与登录 Logo', 'Member quotas and a custom domain, plus a site name and sign-in logo from 0.1.1'),
     t('WebDAV 和 S3 接入', 'WebDAV and S3 access'),
     t(
       '格式插件：文档、图表和视频预览，AnyDoc 文档转 Markdown',
@@ -384,8 +384,8 @@ const setup =
           </p>
           <p>
             {t(
-              '管理员可在网盘「设置 → 版本与授权」里查看可购版本、续费或导入授权。付费授权须绑定具体主机名或 IPv4 地址，不支持通配符。授权不会自动开放协议端口。商用须另获授权。',
-              'Use Settings → License in Bitbit to view offers, renew or import a license. Paid licenses require a specific hostname or IPv4 address. Wildcards are not supported. Extra ports stay closed until configured. Commercial use requires express permission.',
+              '管理员从头像菜单进入「关于」（0.1.0 为「设置 → 版本与授权」），可查看可购版本、续费或导入授权。付费授权须绑定具体主机名或 IPv4 地址，不支持通配符。授权不会自动开放协议端口。商用须另获授权。',
+              'Open About from the account menu (Settings → License in 0.1.0) to view offers, renew or import a license. Paid licenses require a specific hostname or IPv4 address. Wildcards are not supported. Extra ports stay closed until configured. Commercial use requires express permission.',
             )}
           </p>
         </div>

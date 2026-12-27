@@ -22,10 +22,10 @@ TAG = re.compile(fr'v{NUMBER}\.{NUMBER}\.{NUMBER}')
 LEGAL = {
     'LICENSE': (MIB, 'df2232e5fc6ddb345accdfcff4e0c37176ee5624a66a09d408501392fa1836d0'),
     'LICENSE-VouchKit': (MIB, 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4'),
-    'notices/Rust.txt': (8 * MIB - 1, '367edec4fb7b60bf754ad662a399c3f5c50c32a9b6210fe7ac816e4e3bf6b1cb'),
+    'notices/Rust.txt': (8 * MIB - 1, '643fe23cbf0b0935e04e040fe0ba5e3d274939061f5205cb83d68a017e77e856'),
     'notices/Web.txt': (5 * MIB, '1317de855180be680a8463b5436a2750d101ae699eb5383b2e5f82a99e5d04f0'),
-    'notices/RUST.md': (65536, '0f37bbf2d042bf22192903b2b358184371ad61b0a99ac5178f111db4aed842e4'),
-    'notices/WEB.md': (65536, 'e88cd05ecca8f47fc6eb33851931dee7a27619472c8b261f8424234eeda71ca6'),
+    'notices/RUST.md': (65536, 'b56374c9efa78f763345c3bcbf5420b5cd6d27c879de6d98d29771e2a8ec04b6'),
+    'notices/WEB.md': (65536, '042d4610ebd2749d5eac6759c954930c5c0168ba388b74d61c9792d2b52acc9a'),
     'notices/System.txt': (128 * 1024, '7922fccf440d7defcde0bc7da2fc2958b871d7d5602ff20f524d7bea7311d974'),
 }
 LICENSES = {name: pin for name, (_, pin) in LEGAL.items()}

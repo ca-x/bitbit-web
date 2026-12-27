@@ -1,10 +1,10 @@
-# 私屿网盘 0.1.0 · 第三方组件与源码获取
+# 私屿网盘 0.1.0 / 0.1.1 · 第三方组件与源码获取
 
 第三方组件保留各自的版权、许可及免责声明。私屿网盘的软件许可不限制第三方许可授予的权利。以下链接指向上游项目，不是网盘服务端或客户端的源码。GitHub 自动生成的 **Source code** 仅包含本网站及发行工具。
 
 ## 查看随包声明
 
-下载[该版本的离线包与校验文件](https://github.com/ca-x/bitbit-web/releases/tag/v0.1.0)，按发行页说明核验并解压。`notices/Web.txt`、`notices/Rust.txt`、`notices/System.txt` 分别列出 Web、Rust 和系统组件的声明；另见 `LICENSE-VouchKit`。这些文件也位于服务器镜像根目录的对应位置。`notices/WEB.md` 和 `notices/RUST.md` 说明清单的范围和复核限制。
+在[正式发行记录](https://github.com/ca-x/bitbit-web/releases)下载对应版本的离线包与校验文件，按发行页说明核验并解压。`notices/Web.txt`、`notices/Rust.txt`、`notices/System.txt` 分别列出 Web、Rust 和系统组件的声明；另见 `LICENSE-VouchKit`。这些文件也位于服务器镜像根目录的对应位置。`notices/WEB.md` 和 `notices/RUST.md` 说明清单的范围和复核限制。
 
 ## 源码下载
 

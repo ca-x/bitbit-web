@@ -15,7 +15,7 @@ const features = [
   { id: 1004, tier: 3, zh: '文件历史版本', en: 'File version history', optional: true },
   { id: 1005, tier: 3, zh: '多人实时协作', en: 'Real-time collaboration', optional: true },
   { id: 1001, tier: 2, zh: '成员配额', en: 'Member quotas' },
-  { id: 1002, tier: 2, zh: '自定义域名', en: 'Custom domain' },
+  { id: 1002, tier: 2, zh: '自定义域名、站点标识（0.1.1 起）', en: 'Custom domain and branding (from 0.1.1)' },
   { id: 2001, tier: 2, zh: 'WebDAV', en: 'WebDAV' },
   { id: 2002, tier: 2, zh: 'S3', en: 'S3' },
   {

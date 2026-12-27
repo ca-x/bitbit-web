@@ -29,6 +29,8 @@ case $2 in
   e2e)
     cargo build --locked
     python3 tests/e2e.py
+    python3 -B tests/account_e2e.py --fresh
+    python3 -B tests/lazycat_e2e.py
     cargo clippy --locked --all-targets -- -D warnings
     cargo clean ;;
   desktop)

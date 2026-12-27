@@ -157,9 +157,14 @@ def publish(request, directory):
     ref = public('/git/ref/tags/' + tag)['object']
     require(ref['type'] == 'commit' and ref['sha'] == ENV['GITHUB_SHA'])
     print('Publishing the offline bundle and checksums')
+    changes = """本版新增个人资料、SMTP、邮箱或验证器两步验证、懒猫账号绑定，以及「关于」页的授权管理与客户端下载说明。拥有站点品牌权益的管理员可自定义站点名及登录 Logo。
+
+**从 0.1.0 升级**：停服，备份原数据库和完整数据卷，沿用原项目名和卷。首次启动后，务必把新生成的 `/data/security.key` 与数据库一起备份。不要用旧程序打开新库。启用两步验证前先更新客户端，并在启用时保存备用码。
+
+""" if tag == 'v0.1.1' else ''
     notes = f"""私屿网盘 · Linux x86_64
 
-下载下方 `{package}` 和 `SHA256SUMS` 到同一个空目录。离线包内含服务端镜像、Compose 配置、桌面客户端、许可及运维手册。无需下载 Source code。
+{changes}下载下方 `{package}` 和 `SHA256SUMS` 到同一个空目录。离线包内含服务端镜像、Compose 配置、桌面客户端、许可及运维手册。无需下载 Source code。
 
 ```sh
 sha256sum --check --strict SHA256SUMS
