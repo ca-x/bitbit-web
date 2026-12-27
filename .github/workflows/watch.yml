@@ -1,0 +1,68 @@
+name: Watch Bitbit release tags
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: bitbit-tag-discovery
+  cancel-in-progress: false
+env:
+  MODE: watch
+
+jobs:
+  guard:
+    if: github.repository == 'ca-x/bitbit-web' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: &read
+      actions: read
+      contents: read
+      deployments: read
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/promotion
+      - &guard
+        name: Require current main and an existing main-only source-read environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/promotion/promote.py guard
+
+  refs:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: source-read
+    permissions: *read
+    outputs:
+      tags: ${{ steps.scan.outputs.tags }}
+    steps:
+      - *checkout
+      - *guard
+      - id: scan
+        name: Resolve stable tags to commits reachable from source main
+        env:
+          SRC_DEPLOY_KEY: ${{ secrets.SRC_DEPLOY_KEY }}
+          SOURCE_REPOSITORY: ${{ secrets.SOURCE_REPOSITORY }}
+        run: python3 -B scripts/promotion/source.py scan
+
+  dispatch:
+    needs: refs
+    if: needs.refs.outputs.tags != '{}' && needs.refs.outputs.tags != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      deployments: read
+    steps:
+      - *checkout
+      - name: Dispatch only unseen tag and commit pairs on public main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ needs.refs.outputs.tags }}
+        run: python3 -B scripts/promotion/promote.py dispatch

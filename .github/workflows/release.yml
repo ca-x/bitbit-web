@@ -1,0 +1,189 @@
+name: Release
+run-name: ${{ inputs.mode }} ${{ inputs.tag || 'main' }} ${{ inputs.revision }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check only (default) or request a reviewed release
+        type: choice
+        options: [check, publish]
+        default: check
+        required: true
+      tag:
+        description: Stable vX.Y.Z tag (leave blank to check source main)
+        type: string
+      revision:
+        description: Expected 40-character commit (required for publish)
+        type: string
+
+permissions: {}
+concurrency:
+  group: bitbit-${{ inputs.mode }}-${{ inputs.tag || 'main' }}
+  cancel-in-progress: false
+env:
+  MODE: ${{ inputs.mode }}
+  TAG: ${{ inputs.tag }}
+  REVISION: ${{ inputs.revision }}
+
+jobs:
+  guard:
+    if: github.repository == 'ca-x/bitbit-web' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: &read
+      actions: read
+      contents: read
+      deployments: read
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/promotion
+      - &guard
+        name: Check public main, inputs and required environment policies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/promotion/promote.py guard
+
+  build:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    environment: source-read
+    permissions: *read
+    outputs:
+      package: ${{ steps.pack.outputs.package }}
+      sealed: ${{ steps.pack.outputs.sealed }}
+      artifact: ${{ steps.transfer.outputs.artifact-id }}
+      archive: ${{ steps.transfer.outputs.artifact-digest }}
+    steps:
+      - *checkout
+      - *guard
+      - name: Prepare disk and native dependencies on the disposable runner
+        run: |
+          test '${{ runner.environment }}' = github-hosted
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libgtk-4-dev shellcheck
+          if [[ $MODE == publish ]]; then sudo apt-get install -y --no-install-recommends age; fi
+          df -h /
+      - id: source
+        name: Fetch source over pinned SSH and detach at a verified main ancestor
+        env: &source
+          SRC_DEPLOY_KEY: ${{ secrets.SRC_DEPLOY_KEY }}
+          SOURCE_REPOSITORY: ${{ secrets.SOURCE_REPOSITORY }}
+        run: python3 -B scripts/promotion/source.py checkout
+      - name: Check versions, platform, scripts and dependency advisories
+        env: &identity
+          SOURCE_SHA: ${{ steps.source.outputs.revision }}
+        run: bash scripts/promotion/build.sh audit
+      - name: Server formatting and tests
+        env: *identity
+        run: bash scripts/promotion/build.sh server
+      - name: Standard server E2E and Clippy
+        env: *identity
+        run: bash scripts/promotion/build.sh e2e
+      - name: Desktop formatting, tests and Clippy
+        env: *identity
+        run: bash scripts/promotion/build.sh desktop
+      - name: Native desktop release build and CLI checks
+        env: *identity
+        run: bash scripts/promotion/build.sh client
+      - name: Cold Linux amd64 Docker build and image save
+        env: *identity
+        run: bash scripts/promotion/build.sh image
+      - name: Bundle and exercise Compose, native transfers, restart and offline audit
+        env: *identity
+        run: bash scripts/promotion/build.sh bundle
+      - name: Verify delivery against the checkout
+        env: *identity
+        run: bash scripts/promotion/build.sh verify
+      - id: pack
+        name: Independently validate delivery, sealing only for promotion
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.revision }}
+          SOURCE_REPOSITORY: ${{ secrets.SOURCE_REPOSITORY }}
+          RELEASE_AGE_RECIPIENT: ${{ vars.RELEASE_AGE_RECIPIENT }}
+        run: python3 -B scripts/promotion/delivery.py pack
+      - *guard
+      - id: transfer
+        if: inputs.mode == 'publish' && steps.pack.outputs.sealed != ''
+        name: Transfer only the sealed delivery
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sealed-${{ github.run_id }}
+          path: ${{ runner.temp }}/delivery.age
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Discard runner-local build and delivery
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/producer" "$RUNNER_TEMP/delivery.age" 2>/dev/null
+
+  approval:
+    needs: build
+    if: inputs.mode == 'publish' && needs.build.outputs.artifact != ''
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: *read
+    steps:
+      - *checkout
+      - &approved
+        name: Verify independent approval history and release protection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/promotion/promote.py approved
+
+  recheck:
+    needs: approval
+    if: inputs.mode == 'publish' && needs.approval.result == 'success'
+    environment: source-read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: *read
+    steps:
+      - *checkout
+      - *approved
+      - name: Reject deleted, moved or unreachable source tags after review
+        env: *source
+        run: python3 -B scripts/promotion/source.py recheck
+      - *approved
+
+  publish:
+    needs: [build, recheck]
+    if: inputs.mode == 'publish' && needs.recheck.result == 'success' && github.ref == 'refs/heads/main'
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      deployments: read
+      contents: write
+      packages: write
+    steps:
+      - *checkout
+      - *approved
+      - name: Download and verify the exact sealed artifact by ID and digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact }}
+          ARTIFACT_DIGEST: ${{ needs.build.outputs.archive }}
+          SEALED_SHA256: ${{ needs.build.outputs.sealed }}
+        run: python3 -B scripts/promotion/delivery.py download
+      - name: Install the distribution age package
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends age
+      - name: Decrypt and reverify delivery without executing its contents
+        env:
+          RELEASE_AGE_KEY: ${{ secrets.RELEASE_AGE_KEY }}
+          PACKAGE_SHA256: ${{ needs.build.outputs.package }}
+        run: python3 -B scripts/promotion/delivery.py unpack
+      - name: Reserve the public tag, push the version and create the two-asset Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_SHA256: ${{ needs.build.outputs.package }}
+        run: python3 -B scripts/promotion/promote.py publish
+      - name: Remove staging and registry authentication
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/bitbit-release" "$RUNNER_TEMP/delivery.age"
