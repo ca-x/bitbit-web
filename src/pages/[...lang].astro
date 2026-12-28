@@ -1,7 +1,8 @@
 ---
 import '@fontsource-variable/manrope';
 import '../style.css';
-import { delivery, releases } from '../release.mjs';
+import { clients } from '../clients';
+import { delivery, releases, platforms } from '../release.mjs';
 
 export function getStaticPaths() {
   return [{ params: { lang: undefined } }, { params: { lang: 'en' } }];
@@ -14,8 +15,8 @@ const brand = t('私屿', 'Bitbit');
 const productName = t('私屿网盘', 'Bitbit');
 const title = `${productName} · ${t('自托管文件存储与目录同步', 'Self-hosted file storage and folder sync')}`;
 const description = t(
-  '把私屿网盘部署在自己的 NAS 或服务器上。在浏览器里编辑和分享文件，用 Linux 客户端同步目录。',
-  'Host Bitbit on your NAS or server. Edit and share files in your browser. Sync folders with the native Linux client.',
+  '把私屿网盘部署在自己的 NAS 或服务器上。在浏览器里编辑和分享文件，在 Windows、macOS 和 Linux 上同步目录。',
+  'Host Bitbit on your NAS or server. Edit and share files in your browser. Sync folders on Windows, macOS and Linux.',
 );
 const official = delivery(import.meta.env.BITBIT_RELEASE);
 const preview = t('images/files.webp', 'images/english-dark.webp');
@@ -44,7 +45,7 @@ const examples = [
     label: t('目录同步', 'Sync'),
     title: t('换一台电脑，接着工作。', 'Pick up where you left off.'),
     text: t(
-      '在 Linux 客户端选一对目录。只上传、只下载或双向同步，手动执行或定时运行。内容没变的文件会跳过。',
+      '在桌面客户端选一对目录。只上传、只下载或双向同步，手动执行或定时运行。内容没变的文件会跳过。',
       'Pair a local folder with a remote one. Upload, download or sync both ways, on demand or on a schedule. Unchanged files are skipped.',
     ),
     note: t(
@@ -173,7 +174,7 @@ const setup =
       <nav aria-label={t('主导航', 'Main')}>
         <a href="#features">{t('功能', 'Features')}</a>
         <a href="#plans">{t('版本与价格', 'Pricing')}</a>
-        <a href="#download">{t('部署与下载', 'Install')}</a>
+        <a href="#download">{t('下载与部署', 'Downloads')}</a>
       </nav>
       <a class="locale" href={base + t('en/', '')} lang={t('en', 'zh-CN')} hreflang={t('en', 'zh-CN')}>
         <svg
@@ -200,7 +201,7 @@ const setup =
             <p class="lead">{description}</p>
             <div class="actions">
               <a class="primary" href="#download">
-                {t('查看部署方式', 'Installation')}
+                {t('下载与部署', 'Downloads')}
                 <svg
                   aria-hidden="true"
                   width="18"
@@ -390,21 +391,60 @@ const setup =
           </p>
         </div>
       </section>
-      <section id="download" aria-labelledby="install" class="section wrap download">
+      <div id="download">
+        <section class="section wrap download desktop" aria-labelledby="desktop">
+          <div>
+            <h2 id="desktop">{t('桌面客户端', 'Desktop apps')}</h2>
+            <p>{t('已有私屿账号？下载客户端，填写网盘地址就能开始同步。', 'Already have an account? Download the app and enter your server address to start syncing.')}</p>
+            <a class="release-link" href="#server">{t('需要部署服务端', 'Set up a server')} <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="client-list">
+            {clients.length ? clients.map(({ platform, version, packages, sums }) => (
+              <div class="client" data-platform={platform}>
+                <div class="system">
+                  <h3>{platforms[platform]}</h3>
+                  <span>v{version} · {platform === 'linux' ? 'tar.gz' : 'ZIP'}</span>
+                </div>
+                <div class="builds">
+                  {packages.map(({ arch, size, url }) => (
+                    <a class="build" href={url}>
+                      <span class="visually-hidden">{t('下载', 'Download')} {platforms[platform]} </span>
+                      <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 2v10m-4-4 4 4 4-4M3 12v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" />
+                      </svg>
+                      <span>{arch === 'x64' ? 'x64' : 'ARM64'}<small>{(size / 1048576).toFixed(1)} MiB</small></span>
+                    </a>
+                  ))}
+                </div>
+                <a class="checksum" href={sums}><span class="visually-hidden">{platforms[platform]} </span>SHA256</a>
+              </div>
+            )) : (
+              <a href={releases} class="release-link">GitHub Releases ↗</a>
+            )}
+            <p class="arch-guide">{t('Intel 或 AMD 选 x64，Apple 芯片及其他 ARM 处理器选 ARM64。', 'Choose x64 for Intel or AMD, ARM64 for Apple silicon and other ARM processors.')}</p>
+            <details>
+              <summary>{t('校验、安装与连接', 'Verify, install and connect')}</summary>
+              <p>{t('下载同一行的 SHA256SUMS，核对对应文件的 SHA-256 后再解压。Windows 和 macOS 包未做发布者签名或 Apple 公证，系统可能提示开发者未验证。', 'Compare the archive’s SHA-256 to its entry in the same row’s SHA256SUMS before extracting. Windows and macOS packages lack publisher signatures and Apple notarization. Your system may warn about an unknown developer.')}</p>
+              <p>{t('Windows 运行 bitbit-client.exe。macOS 13 或更高版本将 Bitbit.app 拖到「应用程序」。Linux 运行 ./bitbit-client，需要桌面环境、GTK 4.14 和 glibc 2.39 或更高版本（如 Ubuntu 24.04）。', 'On Windows run bitbit-client.exe. On macOS 13 or later move Bitbit.app to Applications. On Linux run ./bitbit-client in a desktop session with GTK 4.14+ and glibc 2.39+ (such as Ubuntu 24.04).')}</p>
+              <p>{t('填写网盘地址，不加 /api，用站点账号登录。跨设备使用请先配置 HTTPS。', 'Enter the server address without /api and sign in. Configure HTTPS before connecting from another device.')}</p>
+            </details>
+          </div>
+        </section>
+      <section id="server" aria-labelledby="install" class="section wrap download">
         <div>
-          <h2 id="install">{t('部署与下载', 'Install Bitbit')}</h2>
+          <h2 id="install">{t('部署服务端', 'Server setup')}</h2>
           <p class="platform">Linux amd64 · Docker Compose v2</p>
           {official ? (
             <Fragment>
               <p>
                 {t(
-                  '服务端镜像与桌面客户端打包在一起。请同时下载校验文件。',
-                  'The archive includes the server image and desktop client. Download the checksum too.',
+                  '离线包内含服务端镜像、Compose 配置和同版 Linux 客户端。请同时下载校验文件。',
+                  'The offline bundle includes the server image, Compose configuration and a matching Linux client. Download the checksum too.',
                 )}
               </p>
               <div class="actions">
                 <a class="primary" href={official.archive}>
-                  {t('下载', 'Download')} v{official.version}
+                  {t('下载离线包', 'Server bundle')} v{official.version}
                 </a>
                 <a href={official.sums}>SHA256SUMS</a>
               </div>
@@ -455,15 +495,6 @@ const setup =
             </p>
           </details>
           <details>
-            <summary>{t('连接 Linux 原生客户端', 'Connect the Linux desktop client')}</summary>
-            <p>
-              {t(
-                '从同一压缩包解出 bitbit-client。目标系统为 Ubuntu 24.04 x86_64（GTK 4.14、glibc 2.39）。默认只在本机访问，跨设备使用前先配置 HTTPS，再用网盘地址和账号登录。',
-                'Extract bitbit-client from the same archive. Target: Ubuntu 24.04 x86_64 with GTK 4.14 and glibc 2.39. The server is local-only by default. Configure HTTPS before signing in from another device.',
-              )}
-            </p>
-          </details>
-          <details>
             <summary>{t('备份与升级', 'Back up before upgrading')}</summary>
             <p>
               {t(
@@ -474,6 +505,7 @@ const setup =
           </details>
         </div>
       </section>
+      </div>
     </main>
     <footer class="wrap">
       <a href={t('/', '/en/')}>

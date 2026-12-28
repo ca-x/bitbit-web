@@ -196,3 +196,33 @@ test('newest stable, pinned origin, both assets must be present with digest', ()
   }
   assert.throws(() => latest([{ ...stable(), assets: [] }]));
 });
+
+import { desktopReleases } from '../src/release.mjs';
+function client(platform, version) {
+  const entry = stable(`v${version}-${platform}`);
+  entry.assets = ['x64', 'arm64'].map((arch) => ({
+    ...entry.assets[0],
+    name: `bitbit-client-${version}-${platform}-${arch}.${platform === 'linux' ? 'tar.gz' : 'zip'}`,
+  })).concat(entry.assets[1]);
+  return entry;
+}
+test('independent stable desktop channels do not move server version', () => {
+  const list = [stable(), client('macos', '1.1.0'), client('windows', '1.9.0'), client('windows', '1.10.0'),
+    client('linux', '2.0.0'), client('windows', '1.11.0-rc'), client('unknown', '3.0.0'),
+    { ...client('linux', '3.0.0'), draft: true }, { ...client('macos', '3.0.0'), prerelease: true }];
+  assert.equal(latest(list).pkg.version, '1.0.0');
+  assert.deepEqual(desktopReleases(list).map((c) => [c.platform, c.version]),
+    [['windows', '1.10.0'], ['macos', '1.1.0'], ['linux', '2.0.0']]);
+  assert.deepEqual(desktopReleases([stable()]), []);
+  assert.equal(desktopReleases(list)[2].packages[1].url,
+    'https://github.com/ca-x/bitbit-web/releases/download/v2.0.0-linux/bitbit-client-2.0.0-linux-arm64.tar.gz');
+});
+test('reject partial or ambiguous platform bundles', () => {
+  for (const i of [0, 1, 2]) {
+    const entry = client('linux', '1.0.0');
+    const [asset] = entry.assets.splice(i, 1);
+    assert.throws(() => desktopReleases([entry]));
+    entry.assets.push(asset, asset);
+    assert.throws(() => desktopReleases([entry]));
+  }
+});

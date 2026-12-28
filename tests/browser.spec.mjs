@@ -45,7 +45,7 @@ for (const lang of ['', 'en/']) {
   test(`${path} offline bundle and registry have separate availability checks`, async ({ page }) => {
     await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
     await page.goto(path + '#download');
-    const section = page.locator('#download');
+    const section = page.locator('#server');
     const pkg = delivery(process.env.BITBIT_RELEASE);
     if (!pkg) {
       await expect(section.locator('.actions a, pre, code')).toHaveCount(0);
@@ -57,6 +57,27 @@ for (const lang of ['', 'en/']) {
     const pull = section.locator('code').filter({ hasText: 'docker pull' });
     if (process.env.BITBIT_PUBLIC_IMAGE === pkg.image) await expect(pull).toHaveText(`docker pull ${pkg.image}`);
     else await expect(pull).toHaveCount(0);
+  });
+  test(`${path} website links exactly match the server-readable feed`, async ({ page }) => {
+    const clients = JSON.parse(process.env.BITBIT_CLIENTS || '[]');
+    const response = await page.request.get(base + 'clients.json');
+    expect(response.ok()).toBeTruthy();
+    expect(await response.json()).toEqual({ schema: 1, clients });
+    await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
+    await page.goto(path + '#download');
+    await expect(page.locator('.client')).toHaveCount(clients.length);
+    for (const { platform, version, packages, sums } of clients) {
+      const row = page.locator(`[data-platform="${platform}"]`);
+      await expect(row).toContainText('v' + version);
+      await expect(row.locator('.checksum')).toHaveAttribute('href', sums);
+      for (const pkg of packages) {
+        await expect(row.getByRole('link', { name: new RegExp(pkg.arch, 'i') })).toHaveAttribute('href', pkg.url);
+      }
+    }
+    await page.locator('.desktop summary').click();
+    await expect(page.locator('.desktop details')).toContainText('bitbit-client.exe');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await layout(page);
   });
   test(`${path} localized identity and link previews`, async ({ page }) => {
     await page.route(endpoint, (r) => r.fulfill({ json: inventory() }));
@@ -463,8 +484,8 @@ for (const lang of ['', 'en/']) {
     }
     await page.locator('.primary').first().click();
     await expect(page).toHaveURL(path + '#download');
-    await page.locator('details summary').nth(1).click();
-    await expect(page.locator('details').nth(1).locator('p')).toBeVisible();
+    await page.locator('.desktop details summary').click();
+    await expect(page.locator('.desktop details p').first()).toBeVisible();
     await page.locator('.locale').click();
     await expect(page).toHaveURL(base + (en ? '' : 'en/'));
     await expect(page.locator('.logo')).toHaveText(en ? '私屿' : 'Bitbit');
