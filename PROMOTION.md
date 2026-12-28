@@ -148,3 +148,22 @@ python3 -B scripts/promotion/test_promotion.py -v
 Review intentional license, file list, Docker layout or SSH host key changes
 before updating pins and positive/negative fixtures. Never relax validation to
 make an unknown artifact pass.
+
+## Independent desktop releases
+
+The desktop track does not select or publish a server version. Review `scripts/desktop/candidate.txt`
+(`X.Y.Z <source SHA>`), the immutable source pin on `build/desktop-X.Y.Z`, notice pins and the
+workflow on public `main`. Run `gh workflow run desktop.yml --ref main -f platform=all` (or a
+single OS). Only use successful first-attempt native jobs. Download both `client-<os>-<arch>`
+artifacts into a fresh directory per platform. Use `python3 -B scripts/desktop/verify.py <os> <dir>`
+to check the exact contents, executable format, CPU and licenses and write `SHA256SUMS`.
+Compare both hashes with the build logs and test against a released server before publishing.
+
+For each OS (`windows`, `macos`, `linux`), use a separate stable `vX.Y.Z-<os>` tag at the
+reviewed source revision privately and the corresponding successful build workflow commit publicly.
+Upload only the two archives and `SHA256SUMS` to the public draft; verify uploaded digests,
+then publish with `--latest=false`, never as a prerelease. Keep `Latest` for the server.
+The release event requests a `Website` run on main. For a manual refresh run
+`gh workflow run pages.yml --ref main`. Both localized pages and `clients.json` (schema 1)
+come from the same verified public artifacts. Check all three and compare the live download URLs
+and digests. A partial or mismatched attachment set must fail the build, not replace the live snapshot.

@@ -29,8 +29,11 @@ const list = JSON.parse(metadata).flat();
 const clients = [];
 for (const { checksum, ...client } of desktopReleases(list)) {
   const sums = await verify(client.sums, checksum, true);
-  const lines = client.packages.map(({ sha256, url }) => `${sha256}  ${url.split('/').at(-1)}\n`);
-  if (sums !== lines.sort((a, b) => a.slice(66).localeCompare(b.slice(66))).join(''))
+  const lines = [...client.packages]
+    .sort((a, b) => a.url.localeCompare(b.url))
+    .map(({ sha256, url }) => `${sha256}  ${url.split('/').at(-1)}\n`)
+    .join('');
+  if (sums !== lines)
     throw Error('Unexpected desktop checksum');
   await Promise.all(client.packages.map(({ url, size, sha256 }) => verify(url, { size, hash: sha256 })));
   clients.push(client);

@@ -1,0 +1,19 @@
+name: Refresh desktop downloads
+on:
+  release:
+    types: [published]
+permissions: {}
+jobs:
+  refresh:
+    # Pages accepts main only. Do not check out a release tag or pass event data to the shell.
+    if: >-
+      github.repository == 'ca-x/bitbit-web' && !github.event.release.prerelease &&
+      (endsWith(github.ref, '-windows') || endsWith(github.ref, '-linux') || endsWith(github.ref, '-macos'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo ca-x/bitbit-web --ref main
