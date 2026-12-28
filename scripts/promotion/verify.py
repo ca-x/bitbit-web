@@ -24,8 +24,8 @@ LEGAL = {
     'LICENSE-VouchKit': (MIB, 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4'),
     'notices/Rust.txt': (8 * MIB - 1, 'aa7cf1620ce801352c75c73dbc8a3d532331648d59904eac75afe8c44470ed6d'),
     'notices/Web.txt': (5 * MIB, 'a684446a075cc492448b6f4fde2653dd1072560e8180cb9a6939cb7e9285fffc'),
-    'notices/RUST.md': (65536, 'b5544003bacc21892b17b057e2978d3e0c66d046962c2ac5e0a6894acc3d27b1'),
-    'notices/WEB.md': (65536, '05543c99b53b87c94690888a97d5adec9eebb11799b92b761deb928e2e26567f'),
+    'notices/RUST.md': (65536, 'ef9faf6d4a722750209268b81a15089ebea612bc02893db4a7d7b95151531e0b'),
+    'notices/WEB.md': (65536, '4d404913594257c301540f139f368993d005360aa53ac45559fe4478abe31ef7'),
     'notices/System.txt': (128 * 1024, '7922fccf440d7defcde0bc7da2fc2958b871d7d5602ff20f524d7bea7311d974'),
 }
 LICENSES = {name: pin for name, (_, pin) in LEGAL.items()}
