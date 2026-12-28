@@ -32,6 +32,8 @@ for (const en of [false, true]) {
   const sharing = en ? 'Organization and department sharing' : '组织与部门共享';
   const history = en ? 'File version history' : '文件历史版本';
   const collaboration = en ? 'Real-time collaboration' : '多人实时协作';
+  const personal = en ? 'Personal remote mounts' : '个人远程挂载';
+  const mounts = en ? 'Organization mounts' : '组织挂载';
   const list = (...names) => names.join(en ? ', ' : '、');
   const format = en ? /Format plugins .*AnyDoc.*Markdown/ : /格式插件.*AnyDoc.*Markdown/;
 
@@ -50,12 +52,12 @@ for (const en of [false, true]) {
     assert.deepEqual(
       plans.map((p) => [p.label, p.price, p.included, p.excluded, p.custom]),
       [
-        ['Test', '¥12.99', '', index, false],
-        ['B', '¥19.01', index, '', true],
-        ['C', '¥12.99', '', list(index, sharing, history, collaboration), false],
-        ['D', '¥21.01', sharing, list(index, history, collaboration), true],
-        ['E', '¥22.01', list(index, sharing), list(history, collaboration), true],
-        ['F', '¥23.01', index, list(sharing, history, collaboration), true],
+        ['Test', '¥12.99', '', list(index, personal), false],
+        ['B', '¥19.01', index, personal, true],
+        ['C', '¥12.99', '', list(index, sharing, history, collaboration, mounts), false],
+        ['D', '¥21.01', sharing, list(index, history, collaboration, mounts), true],
+        ['E', '¥22.01', list(index, sharing), list(history, collaboration, mounts), true],
+        ['F', '¥23.01', index, list(sharing, history, collaboration, mounts), true],
       ],
     );
     assert.equal(plans[1].regular, 'WebDAV');
@@ -69,12 +71,12 @@ for (const en of [false, true]) {
 
   test(`${en ? 'en' : 'zh'}: Ultimate history and collaboration are independent opt-ins`, () => {
     for (const [slots, included, excluded] of [
-      [undefined, '', list(index, sharing, history, collaboration)],
-      [[1004], history, list(index, sharing, collaboration)],
-      [[1005], collaboration, list(index, sharing, history)],
-      [[1005, 1003], list(sharing, collaboration), list(index, history)],
-      [[1005, 1004], list(history, collaboration), list(index, sharing)],
-      [[1003, 1005, 3003, 1004], list(index, sharing, history, collaboration), ''],
+      [undefined, '', list(index, sharing, history, collaboration, mounts)],
+      [[1004], history, list(index, sharing, collaboration, mounts)],
+      [[1005], collaboration, list(index, sharing, history, mounts)],
+      [[1005, 1003], list(sharing, collaboration), list(index, history, mounts)],
+      [[1005, 1004], list(history, collaboration), list(index, sharing, mounts)],
+      [[1003, 1005, 3003, 1004], list(index, sharing, history, collaboration), mounts],
     ]) {
       const [plan] = offers(production(item({ tier: 3, slots }, 1200, 900)), en);
       assert.equal(plan.included, included);
@@ -82,6 +84,18 @@ for (const en of [false, true]) {
       assert.equal(plan.renew, '¥9');
       if (slots) assert.equal(plan.regular, '');
     }
+  });
+
+  test(`${en ? 'en' : 'zh'}: mount grants respect the selected package and existing defaults`, () => {
+    const [pro] = offers(production(item({ slots: [3002] })), en);
+    assert.equal(pro.included, personal);
+    assert.equal(pro.excluded, index);
+    const [ultimate] = offers(production(item({ tier: 3 })), en);
+    assert.ok(ultimate.regular.includes(personal));
+    assert.ok(ultimate.excluded.includes(mounts));
+    const [team] = offers(production(item({ tier: 3, slots: [1003, 3002, 3004] })), en);
+    assert.equal(team.included, list(sharing, mounts));
+    assert.equal(team.regular, personal);
   });
 
   test(`${en ? 'en' : 'zh'}: AnyDoc belongs to the existing 3001 format plugins on both paid tiers`, () => {
@@ -108,13 +122,13 @@ test('a malformed or ambiguous paid package invalidates the entire quote', () =>
     [1005],
     [2003],
     [2004],
-    [3002],
+    [3004],
     [9999],
     [3003.1],
   ]) {
     assert.throws(() => offers(production(item(), item({ id: 'b', label: 'B', slots }))), /selection/);
   }
-  for (const slots of [[1004, 1004], [1005, 1005], ['1004'], ['1005'], [1004, 1005, 9999]]) {
+  for (const slots of [[3004], [1003, 3004], [3002, 3004], [1004, 1004], [1005, 1005], ['1004'], ['1005'], [1004, 1005, 9999]]) {
     assert.throws(() => offers(production(item({ tier: 3, slots }))), /selection/);
   }
   for (const bad of [
