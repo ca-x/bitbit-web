@@ -1,0 +1,76 @@
+name: Desktop clients
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Build tested installers only (no server release or version tags)
+        type: choice
+        options: [all, windows, macos, linux]
+        default: all
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+jobs:
+  guard:
+    if: github.repository == 'ca-x/bitbit-web' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Verify main and read-only source environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: watch
+        run: python3 -B scripts/promotion/promote.py guard
+      - id: select
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: python3 -B scripts/desktop/build.py select >> "$GITHUB_OUTPUT"
+  native:
+    needs: guard
+    if: github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.guard.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    environment: source-read
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PY: ${{ matrix.os == 'windows' && 'python' || 'python3' }}
+      CLIENT_OS: ${{ matrix.os }}
+      CLIENT_ARCH: ${{ matrix.arch }}
+    steps:
+      - *checkout
+      - name: Prepare native runner
+        run: |
+          test '${{ runner.environment }}' = github-hosted
+          if [ "$CLIENT_OS" = linux ]; then
+            sudo apt-get update -qq
+            sudo apt-get install --no-install-recommends -y libgtk-4-dev xvfb xauth
+          fi
+          $PY -B scripts/desktop/build.py toolchain
+      - name: Fetch pinned desktop sources without checkout credentials
+        env:
+          SRC_DEPLOY_KEY: ${{ secrets.SRC_DEPLOY_KEY }}
+          SOURCE_REPOSITORY: ${{ secrets.SOURCE_REPOSITORY }}
+        run: bash scripts/desktop/source.sh
+      - name: Native tests, optimized build and startup checks
+        run: $PY -B scripts/desktop/build.py package
+      - name: Transfer tested binaries and notices only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-${{ matrix.os }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/packages/bitbit-client-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
