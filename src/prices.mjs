@@ -9,11 +9,12 @@ function yuan(cents) {
 
 // CherryStore bitbit slots: minimum tier, Chinese and English display names.
 // opt_in slots (optional: true) are never defaults. An explicit selection replaces the defaults.
-const features = [
+const features = (tier) => [
   { id: 3003, tier: 2, zh: '高级文件索引', en: 'Advanced file indexing', optional: true },
   { id: 1003, tier: 3, zh: '组织与部门共享', en: 'Organization and department sharing', optional: true },
   { id: 1004, tier: 3, zh: '文件历史版本', en: 'File version history', optional: true },
   { id: 1005, tier: 3, zh: '多人实时协作', en: 'Real-time collaboration', optional: true },
+  { id: 3004, tier: 3, zh: '组织挂载', en: 'Organization mounts', optional: true },
   { id: 1001, tier: 2, zh: '成员配额', en: 'Member quotas' },
   { id: 1002, tier: 2, zh: '自定义域名、站点标识（0.1.1 起）', en: 'Custom domain and branding (from 0.1.1)' },
   { id: 2001, tier: 2, zh: 'WebDAV', en: 'WebDAV' },
@@ -26,14 +27,15 @@ const features = [
   },
   { id: 2003, tier: 3, zh: 'SMB 3', en: 'SMB 3' },
   { id: 2004, tier: 3, zh: 'NFSv3', en: 'NFSv3' },
-  { id: 3002, tier: 3, zh: '远程挂载', en: 'Remote mounts' },
+  { id: 3002, tier: 2, zh: '个人远程挂载', en: 'Personal remote mounts', optional: tier === 2 },
 ];
 
 function selection(tier, slots, english) {
-  const allowed = features.filter((f) => f.tier <= tier);
+  const allowed = features(tier).filter((f) => f.tier <= tier);
   const defaults = allowed.filter((f) => !f.optional);
   const ids = slots ?? defaults.map((f) => f.id);
   if (!Array.isArray(ids) || !ids.length || ids.length > allowed.length) throw Error('Invalid selection');
+  if (ids.includes(3004) && (!ids.includes(1003) || !ids.includes(3002))) throw Error('Invalid selection');
   const selected = allowed.filter((f) => ids.includes(f.id));
   // A duplicate, unknown, wrongly typed or out-of-tier ID cannot match a distinct feature.
   if (selected.length !== ids.length) throw Error('Invalid selection');

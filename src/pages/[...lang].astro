@@ -79,8 +79,8 @@ const examples = [
     label: t('远程挂载', 'Mounts'),
     title: t('在网盘里浏览远程文件。', 'Browse another drive in place.'),
     text: t(
-      '含远程挂载的旗舰版套餐可连接获准访问的其他私屿网盘、WebDAV 和 OpenList DAV 服务。每位成员只能查看和管理自己的挂载。',
-      'Ultimate plans with remote mounts connect to approved Bitbit, WebDAV and OpenList DAV sources. Each member manages their own connections and cannot see others’ mounts.',
+      '专业版和旗舰版如含个人远程挂载，可连接获准访问的其他私屿网盘、WebDAV 和 OpenList DAV 服务。个人挂载仅本人可见。旗舰版可选组织挂载，分别指定读者和连接管理员。',
+      'Pro and Ultimate plans with personal remote mounts can connect to approved Bitbit, WebDAV and OpenList DAV sources. Personal mounts are private. With organization mounts on Ultimate, choose readers separately from connection managers.',
     ),
     note: t(
       '远端文件只读，连接凭据只放在内存。服务器重启后需要重连。Linux 客户端可选 FUSE。',
@@ -110,6 +110,7 @@ const editions = [
     t('可在标准版基础上按套餐选用', 'Options beyond Standard vary by package'),
     t('成员配额、自定义域名，0.1.1 起可设置站点名称与登录 Logo', 'Member quotas and a custom domain, plus a site name and sign-in logo from 0.1.1'),
     t('WebDAV 和 S3 接入', 'WebDAV and S3 access'),
+    t('个人远程挂载（Linux 可用只读 FUSE）', 'Personal remote mounts (read-only FUSE on Linux)'),
     t(
       '格式插件：文档、图表和视频预览，AnyDoc 文档转 Markdown',
       'Format plugins: document, diagram and video previews, plus AnyDoc conversion to Markdown',
@@ -119,8 +120,10 @@ const editions = [
     t('旗舰版', 'Ultimate'),
     t('可含专业版功能，以套餐为准', 'Pro features vary by package'),
     t('SMB 3 和 NFSv3 接入', 'SMB 3 and NFSv3 access'),
-    t('每位成员独立的远程挂载', 'Private remote mounts per member'),
-    t('Linux 只读 FUSE 挂载', 'Read-only FUSE mounts on Linux'),
+    t(
+      '组织挂载（需另含组织共享和个人远程挂载）',
+      'Organization mounts (require organization sharing and personal remote mounts)',
+    ),
     t('按组织或部门共享文件（需相应授权）', 'File sharing by organization or department (if licensed)'),
     t(
       '单独授权：文件历史版本、多人实时协作',
