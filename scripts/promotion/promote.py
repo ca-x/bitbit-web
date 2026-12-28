@@ -170,6 +170,13 @@ def publish(request, directory):
 **从 0.1.0 / 0.1.1 升级**：先停服，备份数据库、完整数据卷及已有的 `security.key`。沿用原卷和项目名，设置 `BITBIT_REQUIRE_EXISTING=1`，确认可建表及索引。升级后重新备份，不要混跑新旧版本。回滚时先恢复升级前的完整快照。
 
 """
+    if tag == 'v0.1.3':
+        changes = """- 侧栏只保留文件导航和存储空间。点击右上角头像打开个人设置、管理设置（仅管理员）、关于、语言、外观和退出登录。手机端也可在头像菜单查看存储用量。
+- 点击头像旁的「?」查看 Windows、macOS、Linux 客户端下载、安装与连接说明。「关于」页保留同一入口。
+
+升级前请停服，备份原数据库、完整数据卷和已有的 `security.key`，沿用原项目名及卷，设置 `BITBIT_REQUIRE_EXISTING=1`。已有 0.1.2 桌面客户端无需重装。
+
+"""
     notes = f"""私屿网盘 · Linux x86_64
 
 {changes}下载下方 `{package}` 和 `SHA256SUMS` 到同一个空目录。离线包内含服务端镜像、Compose 配置、桌面客户端、许可及运维手册。无需下载 Source code。
