@@ -20,10 +20,23 @@ unset SRC_DEPLOY_KEY
 printf '%s\n' "$host" > known_hosts
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 git init -q
-export GIT_SSH_COMMAND='/usr/bin/ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile=known_hosts -i identity'
+# Do not let MSYS translate the full shell command as a single Windows path.
+export MSYS2_ENV_CONV_EXCL=GIT_SSH_COMMAND
+export PATH="/usr/bin:$PATH"
+export GIT_SSH_COMMAND='ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile=known_hosts -i identity'
 phase=fetch
-git fetch --quiet --no-recurse-submodules --no-tags --depth=1 --no-write-fetch-head \
-  "git@github.com:$SOURCE_REPOSITORY.git" "refs/heads/build/desktop-$version:refs/heads/client"
+if ! git fetch --quiet --no-recurse-submodules --no-tags --depth=1 --no-write-fetch-head \
+  "git@github.com:$SOURCE_REPOSITORY.git" "refs/heads/build/desktop-$version:refs/heads/client" 2>fetch.log; then
+  for hint in 'Permission denied' 'Host key verification failed' 'cannot spawn' 'Connection timed out' \
+      'No such file' 'not found' 'invalid format' 'resolve hostname' 'bad permissions' 'unable to access' \
+      'Could not resolve' 'is not a git command' 'Connection reset' 'bad config' 'unprotected private key'; do
+    if grep -qiF "$hint" fetch.log; then echo "Fetch: $hint" >&4; fi
+  done
+  rm -f fetch.log
+  echo 'Source transfer failed' >&4
+  exit 1
+fi
+rm -f fetch.log
 rm -f identity known_hosts
 unset SOURCE_REPOSITORY GIT_SSH_COMMAND
 phase=pin
