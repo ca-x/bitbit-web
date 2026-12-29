@@ -54,9 +54,22 @@ for (const lang of ['', 'en/']) {
     await expect(section.locator('.actions a').first()).toHaveAttribute('href', pkg.archive);
     await expect(section.locator('.actions a').last()).toHaveAttribute('href', pkg.sums);
     await expect(section.locator('pre')).toContainText(`docker load -i ${pkg.base}.tar`);
-    const pull = section.locator('code').filter({ hasText: 'docker pull' });
-    if (process.env.BITBIT_PUBLIC_IMAGE === pkg.image) await expect(pull).toHaveText(`docker pull ${pkg.image}`);
-    else await expect(pull).toHaveCount(0);
+    const expected = [];
+    if (process.env.BITBIT_PUBLIC_IMAGE === pkg.image) expected.push(`docker pull ${pkg.image}`);
+    if (process.env.CNB_VERIFIED_VERSION === pkg.version)
+      expected.push(`docker pull docker.cnb.cool/dot-me/ca-x/bitbit:${pkg.version}`);
+    await expect(section.locator('code').filter({ hasText: 'docker pull' })).toHaveText(expected);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
+    for (const [i, command] of expected.entries()) {
+      const row = section.locator('.pull').nth(i);
+      if (command.includes('docker.cnb.cool'))
+        await expect(row).toContainText(en ? 'CNB (China mirror)' : '国内镜像 CNB');
+      await row.getByRole('button').press('Enter');
+      await expect(row.getByRole('status')).toHaveText(en ? 'Copied' : '已复制');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
+    }
+    await layout(page);
   });
   test(`${path} website links exactly match the server-readable feed`, async ({ page }) => {
     const clients = JSON.parse(process.env.BITBIT_CLIENTS || '[]');

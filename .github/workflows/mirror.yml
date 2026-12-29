@@ -1,0 +1,34 @@
+name: Mirror published Bitbit runtime
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  resolve:
+    if: >-
+      github.repository == 'ca-x/bitbit-web' && github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.display_title, 'publish v')
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          TITLE: ${{ github.event.workflow_run.display_title }}
+        run: |
+          pattern='^publish v([0-9]+\.[0-9]+\.[0-9]+) [0-9a-f]{40}$'
+          [[ $TITLE =~ $pattern ]]
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+  cnb:
+    needs: resolve
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/cnb.yml
+    with:
+      version: ${{ needs.resolve.outputs.version }}
+    secrets:
+      CNB_TOKEN: ${{ secrets.CNB_TOKEN }}

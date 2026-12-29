@@ -3,6 +3,8 @@ import '@fontsource-variable/manrope';
 import '../style.css';
 import { clients } from '../clients';
 import { delivery, releases, platforms } from '../release.mjs';
+import { cnBImage } from '../cnb.mjs';
+import ImagePull from '../ImagePull.astro';
 
 export function getStaticPaths() {
   return [{ params: { lang: undefined } }, { params: { lang: 'en' } }];
@@ -19,6 +21,7 @@ const description = t(
   'Host Bitbit on your NAS or server. Edit and share files in your browser. Sync folders on Windows, macOS and Linux.',
 );
 const official = delivery(import.meta.env.BITBIT_RELEASE);
+const mirror = official && cnBImage(official.version);
 const preview = t('images/files.webp', 'images/english-dark.webp');
 const previewAlt = t(
   '私屿网盘的「我的文件」列表，按名称排列，显示修改时间和大小。',
@@ -481,11 +484,9 @@ const setup =
                 aria-label={t('离线安装命令', 'Offline setup commands')}
               ><code>{setup}</code></pre>
               {import.meta.env.BITBIT_PUBLIC_IMAGE === official.image && (
-                <p>
-                  {t('也可直接拉取镜像：', 'Alternatively pull the image:')}{' '}
-                  <code>docker pull {official.image}</code>
-                </p>
+                <ImagePull registry="GHCR" image={official.image} />
               )}
+              {mirror && <ImagePull registry="CNB" image={mirror} />}
             </Fragment>
           )}
           <details open>

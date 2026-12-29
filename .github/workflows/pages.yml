@@ -33,6 +33,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/check-release.mjs
+      - name: Offer the domestic mirror only after anonymous verification
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          version=${BITBIT_RELEASE:?}
+          if timeout 140 bash .github/ci/cnb.sh verify "$version"; then
+            echo "CNB_VERIFIED_VERSION=$version" >> "$GITHUB_ENV"
+          else
+            echo '::notice::CNB is not verified for this version; keep the GHCR instructions only.'
+          fi
       - run: npm run build
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:

@@ -46,3 +46,9 @@ Windows 和 macOS 包没有发布者签名或 Apple 公证，系统可能阻止�
 ## 软件许可
 
 [私屿网盘软件许可](public/license.txt)适用于随附这些条款的软件。原 AGPLv3 授权和第三方许可不变。另见[第三方组件与源码获取](THIRD_PARTY.md)。本站字体 [Manrope](public/manrope-license.txt) 采用 SIL OFL 1.1。
+
+## 国内镜像发布
+
+- 稳定版以 `ghcr.io/ca-x/bitbit:X.Y.Z` 为准。发布完成后将同一摘要的完整镜像（linux/amd64）同步至 `docker.cnb.cool/dot-me/ca-x/bitbit:X.Y.Z`，不修改 `latest`。同版摘要冲突或权限错误直接停止。
+- 在 GitHub 组织允许本仓库读取 Actions secret `CNB_TOKEN`，仅授予指定 CNB 仓库镜像读写权限，并允许公开匿名拉取。同步不依赖私有源码凭据。上传后先匿名核对摘要、架构并实际拉取，再刷新 Pages；官网构建还会重新核对，不通过则隐藏国内地址。
+- 失败时无需重发二进制，在 main 上重新运行 `gh workflow run cnb.yml -R ca-x/bitbit-web --ref main -f version=0.1.3`（替换为已发布的目标版本）。本地匿名检查：`bash .github/ci/cnb.sh verify 0.1.3`。仅在 Linux amd64 使用已固定校验值的 regctl。
