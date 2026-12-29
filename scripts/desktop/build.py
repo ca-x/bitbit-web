@@ -22,7 +22,7 @@ RUNNERS = {
 }
 LEGAL = {
     'LICENSE': 'df2232e5fc6ddb345accdfcff4e0c37176ee5624a66a09d408501392fa1836d0',
-    'notices/Desktop.txt': 'c9166049455343f5eb8f63fadcad0cbb46d466794938390383423cbf9e2ab0ea',
+    'notices/Desktop.txt': '6460a1c5bfeefdf8656f3f882c3d6761b2a103f430fee3abe4c1e72a712120fb',
 }
 
 

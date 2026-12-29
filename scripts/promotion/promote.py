@@ -184,6 +184,14 @@ def publish(request, directory):
 升级前请停服，一并备份数据库和完整数据卷（含已有的 `security.key`、`device.key` 和 `license.json`）。沿用原项目名、域名和数据卷，设置 `BITBIT_REQUIRE_EXISTING=1`。随包桌面客户端仅对齐版本，无需重装。
 
 """
+    if tag == 'v0.1.5':
+        changes = """- 浏览与预览：按类型区分文件和文件夹，滚动时保留列标题，手机可查看排序方向。关闭自己的普通预览后回到原文件，减少目录重载。
+- 上传与连接：显示正在上传的文件和已完成数量，支持取消剩余上传。点击右上角「?」可复制本站地址，供桌面客户端连接。
+- 调整登录、分享、设置与深色外观，修复深色下导入授权按钮文字难以辨认的问题。同步更新原生客户端的任务进度、冲突提示和窄窗布局。其他平台请从[官网下载](https://ca-x.github.io/bitbit-web/#download)。
+
+升级前请停服，一并备份数据库和完整数据卷（含已有的 `security.key`、`device.key` 和 `license.json`）。沿用原项目名、域名和数据卷，设置 `BITBIT_REQUIRE_EXISTING=1`。已绑定设备的实例请保留原宿主机标识挂载。
+
+"""
     notes = f"""私屿网盘 · Linux x86_64
 
 {changes}下载下方 `{package}` 和 `SHA256SUMS` 到同一个空目录。离线包内含服务端镜像、Compose 配置、桌面客户端、许可及运维手册。无需下载 Source code。
