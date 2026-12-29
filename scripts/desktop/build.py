@@ -18,7 +18,7 @@ RUST = '1.100.1'
 RUNNERS = {
     'windows': {'x64': 'windows-2025', 'arm64': 'windows-11-arm'},
     'linux': {'x64': 'ubuntu-24.04', 'arm64': 'ubuntu-24.04-arm'},
-    'macos': {'x64': 'macos-15-intel', 'arm64': 'macos-15'},
+    'macos': {'x64': 'macos-26-intel', 'arm64': 'macos-26'},
 }
 LEGAL = {
     'LICENSE': 'df2232e5fc6ddb345accdfcff4e0c37176ee5624a66a09d408501392fa1836d0',
