@@ -1,0 +1,121 @@
+{
+  "title": {
+    "zh": "私屿网盘：摊位图改了怎么发给同事？",
+    "en": "Bitbit: Share the new market map"
+  },
+  "duration": 151.25,
+  "chapters": [
+    {
+      "start": 0,
+      "name": {
+        "zh": "整理市集资料",
+        "en": "Market files"
+      },
+      "lines": [
+        {"start": 2.5, "zh": "小满在西门带路，需要白帆市集的最新摊位图。", "en": "Xiaoman needs the latest market map for the west gate."},
+        {"start": 6.583, "zh": "先把西门值班用的资料放进市集文件夹。", "en": "Put the west gate team’s files in the market folder."},
+        {"start": 9.792, "zh": "排班表、入场动线和指路牌一起上传。", "en": "Upload the rota, entry route and sign in one batch."}
+      ]
+    },
+    {
+      "start": 13.583,
+      "name": {
+        "zh": "在线编辑 CSV",
+        "en": "Edit a CSV"
+      },
+      "lines": [
+        {"start": 13.583, "zh": "西门要改发新版地图，先打开志愿者排班表。", "en": "Open the CSV rota to update the west gate handout."},
+        {"start": 17.167, "zh": "找到小满的早班，她从九点半开始值守西门。", "en": "Find Xiaoman’s 9:30 shift at the west gate."},
+        {"start": 20.875, "zh": "把路线卡换成新版摊位图，名录照发。", "en": "Replace the route card with the new map. Keep the directory."},
+        {"start": 25.292, "zh": "直接保存到原来的 CSV，不用重新上传。", "en": "Save the original CSV without uploading another copy."},
+        {"start": 28.708, "zh": "排班表已保存，回到市集文件夹核对摊位图。", "en": "Rota saved. Back in the market folder, check the stall map."}
+      ]
+    },
+    {
+      "start": 32.292,
+      "name": {
+        "zh": "替换与历史版本",
+        "en": "Version history"
+      },
+      "lines": [
+        {"start": 32.292, "zh": "摊位刚调整过，打开原图的更多操作。", "en": "The stalls have moved. Open the original map’s menu."},
+        {"start": 35.5, "zh": "选择「替换」，用定稿更新原文件。", "en": "Choose Replace to update the file with the final PDF."},
+        {"start": 38.5, "zh": "替换会保留文件名，旧的分享链接会失效。", "en": "The name stays the same, but previous links stop working."},
+        {"start": 42.292, "zh": "新图已保存，再到详情里核对旧稿。", "en": "The new map is saved. Check the file details for old copies."},
+        {"start": 45.083, "zh": "旗舰版开通历史版本后，可以在这里查旧稿。", "en": "On Ultimate with version history enabled, open History."},
+        {"start": 48.875, "zh": "最多保留 20 个旧版，所有者可下载或恢复。", "en": "Owners can download or restore up to 20 past versions."},
+        {"start": 52.792, "zh": "小满想在线翻页看名录，乔木点开头像。", "en": "To let Xiaoman read the list online, open the account menu."}
+      ]
+    },
+    {
+      "start": 55.875,
+      "name": {
+        "zh": "PDF 阅读器插件",
+        "en": "PDF plugin"
+      },
+      "lines": [
+        {"start": 55.875, "zh": "乔木是管理员，可以进入「管理设置」。", "en": "As admin, Qiaomu opens settings from the account menu."},
+        {"start": 59.083, "zh": "打开「插件市场」，找到 PDF 阅读器。", "en": "Open the plugin market and look for a PDF reader."},
+        {"start": 62.083, "zh": "阅读器已内置，无需另行下载，先看权限。", "en": "The reader is built in. Check its permissions before use."},
+        {"start": 65.667, "zh": "专业版或旗舰版有文件格式授权即可启用。", "en": "Enable it on Pro or Ultimate with the file formats entitlement."},
+        {"start": 69.958, "zh": "成员现在可以在浏览器里翻看获准访问的 PDF。", "en": "Members with access can now read PDFs page by page online."},
+        {"start": 73.458, "zh": "启用图表插件，还能预览 Mermaid 流程图。", "en": "Format plugins can also preview Mermaid diagrams."}
+      ]
+    },
+    {
+      "start": 77.667,
+      "name": {
+        "zh": "搜索与预览",
+        "en": "Search and preview"
+      },
+      "lines": [
+        {"start": 77.667, "zh": "搜「摊位图」，点市集那一行的文件夹图标。", "en": "Search for stall maps. Open the market map’s folder."},
+        {"start": 82.083, "zh": "列表里高亮的就是那份 PDF，打开预览。", "en": "The matching PDF is highlighted. Open it to preview."},
+        {"start": 85.083, "zh": "日期是 1 月 9 日，图下还标出了名录页码。", "en": "It’s the January 9 map. The footer points to the vendor list."}
+      ]
+    },
+    {
+      "start": 89.292,
+      "name": {
+        "zh": "成员授权",
+        "en": "Member access"
+      },
+      "lines": [
+        {"start": 89.292, "zh": "只分享这张图，不用把整套资料都发过去。", "en": "Share just the map, not the entire event folder."},
+        {"start": 92.375, "zh": "小满有账号，不用发链接，直接选「成员授权」。", "en": "Xiaoman has an account. Use member access instead of a link."},
+        {"start": 95.958, "zh": "输入小满的账号，选「只读与下载」。", "en": "Enter her username. Allow viewing and downloads, not editing."},
+        {"start": 99.875, "zh": "小满从「与我共享」里打开乔木发来的图。", "en": "Xiaoman opens Qiaomu’s map under Shared with me."},
+        {"start": 103.583, "zh": "海盐咖啡在哪一摊？翻到第二页看名录。", "en": "Which stall is Sea Salt Coffee? Turn to the vendor list."},
+        {"start": 107.375, "zh": "名录里海盐咖啡是 B2，翻回地图看路线。", "en": "Sea Salt Coffee is at B2. Turn back to the map."},
+        {"start": 111.958, "zh": "从西门进去，右手第二家就是海盐咖啡。", "en": "Enter through the west gate. It’s the second stall on the right."}
+      ]
+    },
+    {
+      "start": 116.042,
+      "name": {
+        "zh": "撤销与限次领取",
+        "en": "Revoke and limit"
+      },
+      "lines": [
+        {"start": 116.042, "zh": "收摊后，乔木在手机上点开「分享」。", "en": "After closing, Qiaomu opens Shares on a phone."},
+        {"start": 119.458, "zh": "在「成员授权」里找到小满，点「撤销」。", "en": "Find Xiaoman’s map under member access and tap Revoke."},
+        {"start": 123.542, "zh": "撤销会停止访问，不影响已下载的副本。", "en": "Revoking access does not remove downloaded copies."},
+        {"start": 127.042, "zh": "小满的授权已撤销，其他人的权限不变。", "en": "Xiaoman’s access is gone. Other grants are unchanged."},
+        {"start": 130.75, "zh": "临时通知可设提取码，打开页面不扣领取次数。", "en": "Set a code and a read limit. Only claiming counts."},
+        {"start": 135.333, "zh": "领取最后一次后，记录移除，已保存的副本仍在。", "en": "The last read removes the record, not saved copies."}
+      ]
+    },
+    {
+      "start": 139.625,
+      "name": {
+        "zh": "挂载与目录同步",
+        "en": "Mounts and sync"
+      },
+      "lines": [
+        {"start": 139.625, "zh": "旗舰版启用组织挂载后，可按成员分配权限。", "en": "With org mounts on Ultimate, assign access per member."},
+        {"start": 143.333, "zh": "在桌面端选好本地文件夹和网盘目录。", "en": "Pair a local folder with a Bitbit folder on desktop."},
+        {"start": 147.042, "zh": "选双向同步。完成后，核对上传和下载数量。", "en": "Run a two-way sync and check both transfer counts."}
+      ]
+    }
+  ]
+}

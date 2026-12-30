@@ -1,4 +1,5 @@
 ---
+import Walkthrough from '../Walkthrough.astro';
 import '@fontsource-variable/manrope';
 import '../style.css';
 import { clients } from '../clients';
@@ -224,6 +225,7 @@ const setup =
               </a>
               <a href="#plans">{t('比较版本', 'Compare plans')}</a>
             </div>
+            <Walkthrough en={english} link />
           </div>
           <div class="preview">
             <a
@@ -256,6 +258,7 @@ const setup =
           </div>
         </div>
       </section>
+      <Walkthrough en={english} />
       <section class="wrap section" id="features" aria-label={t('功能实拍', 'Product tour')}>
         <fieldset class="tour">
           <legend>{t('看看私屿怎么用', 'Inside Bitbit')}</legend>
@@ -512,9 +515,7 @@ const setup =
       </div>
     </main>
     <footer class="wrap">
-      <a href={t('/', '/en/')}>
-        {t('更多 CA-X 软件', 'All CA-X apps')} <span aria-hidden="true">↗</span>
-      </a>
+      <a href={t('/', '/en/')}>{t('CA-X 主页', 'CA-X home')}</a>
       <a href={base + 'license.txt'}>{t('私屿网盘软件许可', 'Bitbit license')}</a>
       <a href="https://github.com/ca-x/bitbit-web/blob/main/THIRD_PARTY.md">
         {t('第三方组件与源码', 'Third-party sources')}
