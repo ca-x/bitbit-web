@@ -192,6 +192,14 @@ def publish(request, directory):
 升级前请停服，一并备份数据库和完整数据卷（含已有的 `security.key`、`device.key` 和 `license.json`）。沿用原项目名、域名和数据卷，设置 `BITBIT_REQUIRE_EXISTING=1`。已绑定设备的实例请保留原宿主机标识挂载。
 
 """
+    if tag == 'v0.1.6':
+        changes = """- 普通在线授权：在新服务器用购买邮箱直接迁移，或在原机确认「释放本机授权」，再用购买邮箱导入。到期日不变，容器不需要设备码。
+- 商店开放买赠套餐时，新购可选择套餐。其余份数和赠品可用同一购买邮箱在「授权管理与领取赠品」中领取。
+- 一机一码仍需原机释放后联系商家换码。离线授权不支持远程释放。移除本机文件不会自动释放授权。
+
+升级前请停服，备份数据库和完整数据卷（含已有的 `security.key`、`device.key` 和 `license.json`）。沿用原项目名、域名和数据卷，设置 `BITBIT_REQUIRE_EXISTING=1`。已绑定设备的实例请保留原宿主机标识挂载。
+
+"""
     notes = f"""私屿网盘 · Linux x86_64
 
 {changes}下载下方 `{package}` 和 `SHA256SUMS` 到同一个空目录。离线包内含服务端镜像、Compose 配置、桌面客户端、许可及运维手册。无需下载 Source code。
