@@ -22,7 +22,7 @@ RUNNERS = {
 }
 LEGAL = {
     'LICENSE': 'df2232e5fc6ddb345accdfcff4e0c37176ee5624a66a09d408501392fa1836d0',
-    'notices/Desktop.txt': '6460a1c5bfeefdf8656f3f882c3d6761b2a103f430fee3abe4c1e72a712120fb',
+    'notices/Desktop.txt': 'dd75229630d90ffc018d1cdbf396245c0be0997e68959de658303ef687c110ce',
 }
 
 
@@ -90,6 +90,10 @@ def smoke(binary, system):
     version = execute(binary, '--version', timeout=30).strip()
     require(version == 'bitbit-client ' + VERSION)
     require('sync' in execute(binary, '--help', timeout=30))
+    modules = execute(binary, '--extensions', timeout=30).strip().splitlines()
+    require(len(modules) == 3)
+    for name, line in zip(('sync', 'file', 'shared'), modules):
+        require(line.startswith(f'space.heiyu.bitbit.{name} {VERSION} build=') and ' verified+mounted ' in line)
     display = None
     try:
         if system == 'linux':
@@ -106,7 +110,7 @@ def smoke(binary, system):
         if display:
             display.terminate()
             display.wait()
-    announce(f'bitbit-client {VERSION} / help and 6s process smoke passed')
+    announce(f'bitbit-client {VERSION} / 3 signed workspaces, CLI and 6s process smoke passed')
 
 
 def package(system, arch, triple, temp):
