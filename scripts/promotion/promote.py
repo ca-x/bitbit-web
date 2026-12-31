@@ -192,7 +192,7 @@ def publish(request, directory):
 升级前请停服，一并备份数据库和完整数据卷（含已有的 `security.key`、`device.key` 和 `license.json`）。沿用原项目名、域名和数据卷，设置 `BITBIT_REQUIRE_EXISTING=1`。已绑定设备的实例请保留原宿主机标识挂载。
 
 """
-    if tag == 'v0.1.6':
+    if tag in ('v0.1.6', 'v0.1.7'):
         changes = """- 普通在线授权：在新服务器用购买邮箱直接迁移，或在原机确认「释放本机授权」，再用购买邮箱导入。到期日不变，容器不需要设备码。
 - 商店开放买赠套餐时，新购可选择套餐。其余份数和赠品可用同一购买邮箱在「授权管理与领取赠品」中领取。
 - 一机一码仍需原机释放后联系商家换码。离线授权不支持远程释放。移除本机文件不会自动释放授权。
@@ -200,6 +200,14 @@ def publish(request, directory):
 升级前请停服，备份数据库和完整数据卷（含已有的 `security.key`、`device.key` 和 `license.json`）。沿用原项目名、域名和数据卷，设置 `BITBIT_REQUIRE_EXISTING=1`。已绑定设备的实例请保留原宿主机标识挂载。
 
 """
+    if tag == 'v0.1.7':
+        changes = """**升级顺序：先更新所有桌面客户端和 CLI 至 0.1.7 或更高，再升级服务端。** 旧版登录和已有会话均会收到 HTTP 426。[下载 Windows、macOS、Linux 客户端](https://ca-x.github.io/bitbit-web/#download)。新客户端可先连接旧站点。
+
+- 脚本登录、二次验证和每个 Bearer 请求须带 `X-Bitbit-Client: api/1`；代理需透传该头。Bitbit 互挂请先更新发起连接的站点。
+- 在客户端「设置 → 插件选项」调整同步详情分页和下次登录的默认传输方向。三个签名工作区只包含 JS 模块，原生 Rust 能力随应用发布。
+- 视频插件可按账号保存默认倍速。另一台设备先保存后，本机会提示重新载入，不会覆盖对方的选择。
+
+""" + changes
     notes = f"""私屿网盘 · Linux x86_64
 
 {changes}下载下方 `{package}` 和 `SHA256SUMS` 到同一个空目录。离线包内含服务端镜像、Compose 配置、桌面客户端、许可及运维手册。无需下载 Source code。

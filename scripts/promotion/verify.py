@@ -22,7 +22,7 @@ TAG = re.compile(fr'v{NUMBER}\.{NUMBER}\.{NUMBER}')
 LEGAL = {
     'LICENSE': (MIB, 'df2232e5fc6ddb345accdfcff4e0c37176ee5624a66a09d408501392fa1836d0'),
     'LICENSE-VouchKit': (MIB, 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4'),
-    'notices/Rust.txt': (8 * MIB - 1, 'a40f2691db209cedad9446bafd83f9a5d3dead3af58622095e138f2c718cf744'),
+    'notices/Rust.txt': (8 * MIB - 1, '516dd4b90a54625ee3893c8c05ae4e9361c2af9d1ee1f737f5326b5c3d222714'),
     'notices/Web.txt': (5 * MIB, '7f7bb3fe34e0cfecbe7115b2588a37480f6b5b307874583c7740b825ab7f8f35'),
     'notices/RUST.md': (65536, '3da8c43de6f64415fc7ff3d436bd8bca391b8400857353406682e5a6cf15b935'),
     'notices/WEB.md': (65536, 'c46c04da5bddb02c84a5d6fc2448d4eaf31ba38868cc6a8816eaaff0f2695d7d'),

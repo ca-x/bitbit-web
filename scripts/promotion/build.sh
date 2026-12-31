@@ -29,6 +29,7 @@ case $2 in
   e2e)
     cargo build --locked
     python3 tests/e2e.py
+    python3 -B tests/plugin_options.py
     python3 -B tests/account_e2e.py --fresh
     python3 -B tests/lazycat_e2e.py
     cargo clippy --locked --all-targets -- -D warnings
@@ -46,6 +47,7 @@ case $2 in
     file target/release/bitbit-client | grep 'ELF 64-bit.*x86-64'
     ldd target/release/bitbit-client
     ./target/release/bitbit-client --help
+    ./target/release/bitbit-client --extensions
     install -m755 target/release/bitbit-client ../incoming/
     cargo clean ;;
   image)

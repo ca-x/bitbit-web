@@ -404,7 +404,7 @@ const setup =
         <section class="section wrap download desktop" aria-labelledby="desktop">
           <div>
             <h2 id="desktop">{t('桌面客户端', 'Desktop apps')}</h2>
-            <p>{t('已有私屿账号？下载客户端，填写网盘地址就能开始同步。', 'Already have an account? Download the app and enter your server address to start syncing.')}</p>
+            <p>{t('服务端 0.1.7 要求客户端至少为 0.1.7。看到 426 提示？请先更新客户端，再重新登录。', 'Server 0.1.7 requires desktop app 0.1.7 or later. Seeing error 426? Update the app and sign in again.')}</p>
             <a class="release-link" href="#server">{t('需要部署服务端', 'Set up a server')} <span aria-hidden="true">↓</span></a>
           </div>
           <div class="client-list">
@@ -447,8 +447,8 @@ const setup =
             <Fragment>
               <p>
                 {t(
-                  '离线包内含服务端镜像、Compose 配置和同版 Linux 客户端。请同时下载校验文件。',
-                  'The offline bundle includes the server image, Compose configuration and a matching Linux client. Download the checksum too.',
+                  '升级到 0.1.7 前，请先更新所有桌面客户端，再停服备份。离线包包含镜像、Compose 配置和同版 Linux 客户端。',
+                  'Before upgrading to 0.1.7, update every desktop app, then stop and back up the server. The bundle includes the image, Compose file and matching Linux client.',
                 )}
               </p>
               <div class="actions">
